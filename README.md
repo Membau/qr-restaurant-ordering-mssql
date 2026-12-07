@@ -1,14 +1,11 @@
 <div align="center">
-
 <h1>🍽️ MemBau — QR Ordering SaaS &amp; RestaurantChainDB</h1>
-
 <p>
   <strong>Nền tảng đặt món qua QR Code đa cửa hàng (Multi-tenant) &amp; Quản trị Chuỗi Nhà Hàng</strong><br/>
   Kết hợp <strong>Django 5.x + Channels (WebSocket)</strong> · <strong>MS SQL Server (24 Bảng · Triggers · Stored Procedures · Functions)</strong> · <strong>Tailwind CSS + Chart.js</strong>
 </p>
-
 <p>
-  <a href="https://membau.site"><img src="https://img.shields.io/badge/Live%20Demo-membau.site-10A37F?style=flat-square&logo=cloudflare&logoColor=white" alt="Live Demo membau.site" /></a>
+  <img src="https://img.shields.io/badge/Status-Local%20Dev%20(Pending%20Hosting)-F59E0B?style=flat-square" alt="Pending Hosting" />
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Web-Django%205.x-092E20?style=flat-square&logo=django&logoColor=white" alt="Django 5.x" />
   <img src="https://img.shields.io/badge/Database-MS%20SQL%20Server-CC2927?style=flat-square&logo=microsoftsqlserver&logoColor=white" alt="MS SQL Server" />
@@ -16,9 +13,7 @@
   <img src="https://img.shields.io/badge/Realtime-Django%20Channels-0C4B33?style=flat-square" alt="Django Channels" />
   <img src="https://img.shields.io/badge/UI-Tailwind%20%2B%20Chart.js-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
 </p>
-
 <p>
-  <a href="https://membau.site">🌐 Live Demo</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-features">Features</a> •
   <a href="#-database--verification">Database &amp; Tests</a> •
@@ -27,18 +22,20 @@
   <a href="#-key-endpoints">Endpoints</a> •
   <a href="#-project-structure">Structure</a>
 </p>
-
 </div>
 
 ---
 
-**MemBau** (triển khai trực tuyến tại **[https://membau.site](https://membau.site)**) là hệ thống đặt món qua mã QR tại bàn và quản trị vận hành chuỗi nhà hàng theo kiến trúc **Multi-tenant SaaS** kết hợp tầng dữ liệu chuẩn **MS SQL Server (`RestaurantChainDB`)**. Khách hàng quét QR để chọn món, tùy chỉnh biến thể, áp dụng khuyến mãi và tích điểm thành viên trực tiếp trên trình duyệt; nhân viên và quản lý theo dõi đơn hàng, bàn ăn, phân ca, tồn kho và thống kê doanh thu theo thời gian thực.
+**MemBau** là hệ thống đặt món qua mã QR tại bàn và quản trị vận hành chuỗi nhà hàng theo kiến trúc **Multi-tenant SaaS** kết hợp tầng dữ liệu chuẩn **MS SQL Server (`RestaurantChainDB`)**. Khách hàng quét QR để chọn món, tùy chỉnh biến thể, áp dụng khuyến mãi và tích điểm thành viên trực tiếp trên trình duyệt; nhân viên và quản lý theo dõi đơn hàng, bàn ăn, phân ca, tồn kho và thống kê doanh thu theo thời gian thực.
+
+> [!NOTE]
+> **Trạng thái triển khai:** Hiện phiên bản này **chưa được up lên `membau.site`** vì các vấn đề về tương thích hosting (môi trường host hiện tại chưa hỗ trợ chạy MS SQL Server & `ODBC Driver 18 for SQL Server`). Vui lòng cài đặt và chạy trực tiếp ở môi trường local theo hướng dẫn bên dưới.
 
 ---
 
 ### ⚙️ Installation
 
-Yêu cầu **Python 3.10+**, **MS SQL Server** (đang chạy local hoặc remote) và **ODBC Driver 18 for SQL Server**.
+Yêu cầu **Python 3.10+**, **MS SQL Server** (đang chạy local) và **ODBC Driver 18 for SQL Server**.
 
 ```bash
 # 1. Clone repository
@@ -87,8 +84,6 @@ Khởi tạo cơ sở dữ liệu:
 
 ### ⚡️ Quickstart
 
-> 🌐 **Bản chạy thực tế:** **[https://membau.site](https://membau.site)**
-
 Khởi chạy server cục bộ (hỗ trợ cả Tenant Admin, QR Ordering và cổng MS SQL Server trực tiếp):
 
 ```powershell
@@ -96,6 +91,7 @@ Khởi chạy server cục bộ (hỗ trợ cả Tenant Admin, QR Ordering và c
 ```
 
 Truy cập nhanh các cổng giao diện:
+
 * **Đăng nhập hệ thống:** `http://127.0.0.1:8000/login/`
 * **Super Admin (Quản lý các cửa hàng):** `http://127.0.0.1:8000/platform-admin/`
 * **Tenant Admin (Quản lý cửa hàng):** `http://127.0.0.1:8000/tenant-admin/`
@@ -108,22 +104,22 @@ Truy cập nhanh các cổng giao diện:
 
 ```mermaid
 flowchart LR
-    U["📱 Khách hàng (QR UI)\n&amp; 💻 Quản lý / Nhân viên"] --> W["Django 5 + Daphne (ASGI)\nMiddleware · RBAC · Channels WS"]
-    W -->|"Multi-tenant SaaS\n(Django ORM)"| DB1[("SQLite / PostgreSQL\nTenant · Order · Loyalty")]
-    W -->|"Direct pyodbc\n(apps/sqlserver)"| DB2[("MS SQL Server\nRestaurantChainDB\n24 Bảng · Triggers · SP · Func")]
-    DB2 -->|"THROW 50001\n&amp; Green Terminal Log"| W
+    U["Khách hàng (QR UI) & Quản lý / Nhân viên"] --> W["Django 5 + Daphne (ASGI)\nMiddleware · RBAC · Channels WS"]
+    W -->|"Multi-tenant SaaS (Django ORM)"| DB1[("SQLite / PostgreSQL\nTenant · Order · Loyalty")]
+    W -->|"Direct pyodbc (apps/sqlserver)"| DB2[("MS SQL Server\nRestaurantChainDB\n24 Bảng · Triggers · SP · Func")]
+    DB2 -->|"THROW 50001 & Green Terminal Log"| W
 ```
 
 ---
 
 ### ✨ Features
 
-* **QR Customer Ordering (Clean Light Emerald UI)** — Giao diện gọi món di động tối ưu cảm ứng ($\ge 44\text{px}$), tìm kiếm không dấu thời gian thực, món Best Seller, Bottom Sheet chọn tùy chọn/biến thể (`ProductOption` / `ProductVariant`) và theo dõi trạng thái thanh toán realtime.
-* **Tách bạch Hoàn tất món &amp; Thanh toán + Sửa hóa đơn** — Đổi trạng thái món sang `COMPLETED` không tự đánh dấu đã trả tiền; chỉ khi nhân viên xác nhận thanh toán mới chốt `is_paid=True` và cộng điểm thành viên. Nhân viên có thể thêm/bớt/sửa số lượng món ngay trên hóa đơn của bàn.
+* **QR Customer Ordering (Clean Light Emerald UI)** — Giao diện gọi món di động tối ưu cảm ứng (vùng chạm từ 44px trở lên), tìm kiếm không dấu thời gian thực, món Best Seller, Bottom Sheet chọn tùy chọn/biến thể (`ProductOption` / `ProductVariant`) và theo dõi trạng thái thanh toán realtime.
+* **Tách bạch Hoàn tất món & Thanh toán + Sửa hóa đơn** — Đổi trạng thái món sang `COMPLETED` không tự đánh dấu đã trả tiền; chỉ khi nhân viên xác nhận thanh toán mới chốt `is_paid=True` và cộng điểm thành viên. Nhân viên có thể thêm/bớt/sửa số lượng món ngay trên hóa đơn của bàn.
 * **Thực đơn linh hoạt** — Hỗ trợ bật/tắt nhanh trạng thái **Còn món / Hết món** (tự động khóa đặt món hết hàng ở trang QR), kéo-thả sắp xếp thứ tự danh mục và món ăn, modal xác nhận xóa an toàn.
-* **Khuyến mãi &amp; Hạng thành viên (`Promotion` · `PromotionRank`)** — Áp dụng mã giảm giá theo chi nhánh và hạng khách hàng (`Thành viên`, `Bạc`, `Vàng`, `Kim Cương`, `Đen`), tự động cộng điểm thưởng khi thanh toán.
-* **Quản trị Chi nhánh, Nhân sự &amp; Ca làm việc** — Phân quyền `SUPER_ADMIN`, `TENANT_OWNER`, `BRANCH_MANAGER`, `STAFF`, `KITCHEN_STAFF`, `CASHIER`; kiểm soát chặt ràng buộc người giám sát cùng chi nhánh (**R1**), phân công bàn cùng chi nhánh (**R2**) và xếp ca cùng chi nhánh (**R6**).
-* **Trang theo dõi &amp; quản lý Khách hàng** — Tra cứu thành viên theo SĐT/tên/hạng, xem số đơn đã thanh toán, tổng chi tiêu và điều chỉnh điểm tích lũy ở cả `/tenant-admin/customers/` và `/sql/customers/`.
+* **Khuyến mãi & Hạng thành viên (`Promotion` · `PromotionRank`)** — Áp dụng mã giảm giá theo chi nhánh và hạng khách hàng (`Thành viên`, `Bạc`, `Vàng`, `Kim Cương`, `Đen`), tự động cộng điểm thưởng khi thanh toán.
+* **Quản trị Chi nhánh, Nhân sự & Ca làm việc** — Phân quyền `SUPER_ADMIN`, `TENANT_OWNER`, `BRANCH_MANAGER`, `STAFF`, `KITCHEN_STAFF`, `CASHIER`; kiểm soát chặt ràng buộc người giám sát cùng chi nhánh (**R1**), phân công bàn cùng chi nhánh (**R2**) và xếp ca cùng chi nhánh (**R6**).
+* **Trang theo dõi & quản lý Khách hàng** — Tra cứu thành viên theo SĐT/tên/hạng, xem số đơn đã thanh toán, tổng chi tiêu và điều chỉnh điểm tích lũy ở cả `/tenant-admin/customers/` và `/sql/customers/`.
 * **MS SQL Server Direct Portal (`/sql/`)** — Kết nối trực tiếp `RestaurantChainDB` qua `pyodbc` không qua ORM:
   * **Màn hình 3.1 (`/sql/menu/`)**: CRUD món ăn qua `sp_Product_Insert`, `sp_Product_Update`, `sp_Product_Delete`, hiển thị nguyên văn lỗi `THROW 50001`.
   * **Màn hình 3.2 (`/sql/menu/search/`)**: Tìm kiếm nâng cao đa tiêu chí qua `sp_Product_Search` kèm **Xuất CSV (UTF-8 BOM)** và **Xuất Excel (`.xlsx`)**.
@@ -132,7 +128,7 @@ flowchart LR
 
 ---
 
-### 📊 Database &amp; Verification
+### 📊 Database & Verification
 
 | Thành phần `RestaurantChainDB` | Chi tiết triển khai |
 | :--- | :--- |
@@ -158,12 +154,12 @@ Kiểm thử tự động xác nhận toàn bộ luồng nghiệp vụ và kết
 | `/platform-admin/` | Dashboard Super Admin quản lý toàn bộ cửa hàng (`Tenant`) |
 | `/tenant-admin/` | Dashboard quản lý cửa hàng, bàn ăn, chi nhánh, nhân sự, ca làm, khách hàng |
 | `/qr/` | Giao diện gọi món QR của khách hàng (Multi-tenant) |
-| `/sql/` | Dashboard Doanh thu &amp; Khách hàng sắp lên hạng (MS SQL Server) |
+| `/sql/` | Dashboard Doanh thu & Khách hàng sắp lên hạng (MS SQL Server) |
 | `/sql/menu/` | Quản lý Món ăn CRUD qua Stored Procedures |
-| `/sql/menu/search/` | Tìm kiếm món ăn nâng cao &amp; Xuất CSV / Excel |
-| `/sql/tables/` · `/sql/orders/` | Quản lý Bàn, Phiên ăn (R3) &amp; Thanh toán cộng điểm (2.2.2) |
-| `/sql/staff/` · `/sql/shifts/` | Quản lý Nhân sự (R1, R2) &amp; Ca làm việc (R6) |
-| `/sql/customers/` | Theo dõi &amp; quản lý Khách hàng thành viên trên SQL Server |
+| `/sql/menu/search/` | Tìm kiếm món ăn nâng cao & Xuất CSV / Excel |
+| `/sql/tables/` · `/sql/orders/` | Quản lý Bàn, Phiên ăn (R3) & Thanh toán cộng điểm (2.2.2) |
+| `/sql/staff/` · `/sql/shifts/` | Quản lý Nhân sự (R1, R2) & Ca làm việc (R6) |
+| `/sql/customers/` | Theo dõi & quản lý Khách hàng thành viên trên SQL Server |
 | `/sql/qr/?qrcode=QR-CN1-B01` | Trang QR Khách hàng kết nối trực tiếp `RestaurantChainDB` |
 | `/api/docs/` | Tài liệu Swagger / OpenAPI cho REST API `/api/v1/` |
 
@@ -199,6 +195,4 @@ Kiểm thử tự động xác nhận toàn bộ luồng nghiệp vụ và kết
 
 ### 📄 License
 
-Dự án phát triển nền tảng đặt món QR Code **MemBau** &amp; tích hợp hệ quản trị cơ sở dữ liệu **MS SQL Server (`RestaurantChainDB`)** phục vụ triển khai thực tế và học thuật.
-#   q r - r e s t a u r a n t - o r d e r i n g - m s s q l  
- 
+Dự án phát triển nền tảng đặt món QR Code **MemBau** & tích hợp hệ quản trị cơ sở dữ liệu **MS SQL Server (`RestaurantChainDB`)** phục vụ triển khai thực tế và học thuật.
