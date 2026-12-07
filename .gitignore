@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+
+# SEC-012: Never commit secrets or local env config
+.env
+.env.local
+.env.production
+.env.staging
+
+# Archives
+*.tar.gz
+
+# Docker
+.dockerignore
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+docs/
+*.html
+
+
+# Exported tenant/data snapshots & reports
+data/
+*.csv
+*.xlsx
+
+# SQL Server local backup/data files
+*.bak
+*.mdf
+*.ldf
+
+# Test & coverage caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Additional env secrets (keep templates)
+.env.*
+!.env.example
+!.env.examples
+docs/
+*.html
