@@ -1,0 +1,799 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Thực đơn — {{ request.tenant.name|default:"Admin" }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex">
+    {% include 'admin/partials/sidebar.html' with active='menu' %}
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 px-4 md:px-8 py-3 md:py-4 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Thực đơn</h1>
+                <p class="text-sm text-gray-500 mt-0.5">{{ products|length }} món trong {{ categories|length }} danh mục</p>
+            </div>
+            <button onclick="document.getElementById('productModal').classList.remove('hidden')"
+                    class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-medium text-sm transition shadow-sm shadow-emerald-500/30">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                Thêm món mới
+            </button>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-8 space-y-8">
+
+            <!-- Danh mục -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/60 flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                        <h2 class="text-base font-bold text-gray-800">Danh mục</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Kéo thả hoặc bấm mũi tên để sắp xếp thứ tự hiển thị cho khách</p>
+                    </div>
+                    <span class="text-xs text-gray-400">{{ categories|length }} mục</span>
+                </div>
+                <div class="p-6">
+                    <form method="POST" action="{% url 'menu_management' %}" class="flex gap-3 mb-5">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_category">
+                        <input type="text" name="category_name" placeholder="Tên danh mục (VD: Lẩu, Nướng…)" required
+                               class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
+                        <button type="submit"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-xl font-medium text-sm transition shadow-sm">
+                            Thêm
+                        </button>
+                    </form>
+
+                    <div id="category-sortable-list" data-sort-type="category" class="flex flex-wrap gap-2.5">
+                        {% for cat in categories %}
+                        <div draggable="true" data-item-id="{{ cat.id }}"
+                             class="sortable-item inline-flex items-center gap-1.5 bg-gray-100 hover:bg-gray-200/80 border border-gray-200/80 px-3 py-1.5 rounded-full text-sm font-medium text-gray-700 transition select-none cursor-grab active:cursor-grabbing">
+                            <svg class="w-4 h-4 text-gray-400 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                <path d="M7 4a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM7 8.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3zM7 13a1.5 1.5 0 110 3 1.5 1.5 0 010-3zm6 0a1.5 1.5 0 110 3 1.5 1.5 0 010-3z"/>
+                            </svg>
+                            <span class="px-0.5">{{ cat.name }}</span>
+                            <div class="inline-flex items-center gap-0.5 border-l border-gray-300/80 pl-1.5 ml-0.5">
+                                <button type="button" onclick="moveSortableItem(this, -1)" aria-label="Chuyển danh mục {{ cat.name }} lên trước"
+                                        class="w-6 h-6 rounded-full hover:bg-white text-gray-500 hover:text-emerald-600 flex items-center justify-center transition cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                                </button>
+                                <button type="button" onclick="moveSortableItem(this, 1)" aria-label="Chuyển danh mục {{ cat.name }} ra sau"
+                                        class="w-6 h-6 rounded-full hover:bg-white text-gray-500 hover:text-emerald-600 flex items-center justify-center transition cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                </button>
+                            </div>
+                            <form method="POST" action="{% url 'delete_category' cat.id %}" class="inline"
+                                  data-delete-type="category"
+                                  data-delete-name="{{ cat.name }}"
+                                  onsubmit="event.preventDefault(); openDeleteModal(this);">
+                                {% csrf_token %}
+                                <button type="submit" aria-label="Xóa danh mục {{ cat.name }}"
+                                        class="w-6 h-6 rounded-full hover:bg-red-50 text-gray-400 hover:text-red-500 transition flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                        {% empty %}
+                        <p class="text-sm text-gray-400 italic">Chưa có danh mục. Hãy tạo danh mục trước khi thêm món.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danh sách món -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/60 flex items-center justify-between gap-2 flex-wrap">
+                    <div>
+                        <h2 class="text-base font-bold text-gray-800">Danh sách Món ăn</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Kéo thả thẻ món hoặc bấm mũi tên để sắp xếp thứ tự trong từng danh mục</p>
+                    </div>
+                </div>
+                <div id="menu-category-groups" class="p-6">
+                    {% if categories %}
+                    <!-- Group by category -->
+                    {% regroup products by category as products_by_cat %}
+                    {% for group in products_by_cat %}
+                    <div class="menu-category-group mb-8 last:mb-0" data-group-cat-id="{{ group.grouper.id|default:'uncategorized' }}">
+                        <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                            <span class="w-6 h-px bg-gray-200 block"></span>
+                            {{ group.grouper.name|default:"Chưa phân loại" }}
+                            <span class="w-full h-px bg-gray-200 block"></span>
+                        </h3>
+                        <div data-sort-type="product" class="product-sortable-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                            {% for product in group.list %}
+                            <div draggable="true" data-item-id="{{ product.id }}"
+                                 class="sortable-item bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all group relative cursor-grab active:cursor-grabbing">
+                                <div class="aspect-video bg-gray-100 relative overflow-hidden">
+                                    {% if product.image %}
+                                    <img src="{{ product.image.url }}" alt="{{ product.name }}"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+                                    {% else %}
+                                    <div class="w-full h-full flex items-center justify-center">
+                                        <svg class="w-10 h-10 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                        </svg>
+                                    </div>
+                                    {% endif %}
+                                    {% if product.is_recommended %}
+                                    <span class="absolute top-2 left-2 bg-amber-400 text-white text-xs font-bold px-2 py-0.5 rounded-full">⭐ Nổi bật</span>
+                                    {% endif %}
+                                    {% if not product.is_available %}
+                                    <div class="absolute inset-0 bg-slate-900/45 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
+                                        <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-xs font-bold shadow">Hết món</span>
+                                    </div>
+                                    {% endif %}
+                                    <!-- Delete overlay -->
+                                    <form method="POST" action="{% url 'delete_product' product.id %}"
+                                          class="absolute top-2 right-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                                          data-delete-type="product"
+                                          data-delete-name="{{ product.name }}"
+                                          data-delete-price="{{ product.base_price|currency }} ₫"
+                                          data-delete-category="{{ group.grouper.name|default:'Chưa phân loại' }}"
+                                          data-delete-image="{% if product.image %}{{ product.image.url }}{% endif %}"
+                                          onsubmit="event.preventDefault(); openDeleteModal(this);">
+                                        {% csrf_token %}
+                                        <button type="submit" aria-label="Xóa món {{ product.name }}"
+                                                class="min-w-[36px] min-h-[36px] bg-white/95 hover:bg-red-50 backdrop-blur-sm text-red-600 hover:text-red-700 border border-slate-200/80 hover:border-red-200 rounded-xl shadow-sm flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="p-3 space-y-2">
+                                    <p class="font-semibold text-gray-900 text-sm line-clamp-1">{{ product.name }}</p>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <p class="text-emerald-600 font-bold text-sm">{{ product.base_price|currency }} ₫</p>
+                                        <div class="inline-flex items-center gap-1">
+                                            <button type="button" onclick="moveSortableItem(this, -1)" aria-label="Chuyển {{ product.name }} lên trước"
+                                                    class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition cursor-pointer">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                                            </button>
+                                            <button type="button" onclick="moveSortableItem(this, 1)" aria-label="Chuyển {{ product.name }} ra sau"
+                                                    class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 flex items-center justify-center transition cursor-pointer">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5">
+                                        <form method="POST" action="{% url 'menu_management' %}" class="flex-1">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="toggle_availability">
+                                            <input type="hidden" name="product_id" value="{{ product.id }}">
+                                            <button type="submit"
+                                                    class="w-full py-1.5 px-2 rounded-xl text-xs font-bold border transition cursor-pointer
+                                                    {% if product.is_available %}bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100{% else %}bg-red-50 text-red-700 border-red-200 hover:bg-red-100{% endif %}">
+                                                {% if product.is_available %}Còn món{% else %}Hết món{% endif %}
+                                            </button>
+                                        </form>
+                                        <button type="button"
+                                                onclick="openEditProductModal(this)"
+                                                data-id="{{ product.id }}"
+                                                data-name="{{ product.name }}"
+                                                data-price="{{ product.base_price|floatformat:0 }}"
+                                                data-category="{{ product.category_id|default:'' }}"
+                                                data-recommended="{% if product.is_recommended %}1{% else %}0{% endif %}"
+                                                class="py-1.5 px-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+                                            Sửa
+                                        </button>
+                                    </div>
+                                    <button type="button" onclick="openVariantModal('{{ product.id }}')"
+                                            class="w-full py-1.5 px-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center justify-between
+                                            {% if product.options.all %}bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100{% else %}bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100{% endif %}">
+                                        <span class="inline-flex items-center gap-1.5">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                                            </svg>
+                                            Tùy chọn / Variant
+                                        </span>
+                                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold {% if product.options.all %}bg-emerald-600 text-white{% else %}bg-slate-200 text-slate-600{% endif %}">
+                                            {{ product.options.all|length }}
+                                        </span>
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div class="py-16 text-center text-gray-400">
+                        <svg class="w-14 h-14 mx-auto mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                  d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                        <p class="font-medium">Thực đơn trống</p>
+                        <p class="text-sm mt-1">Hãy tạo danh mục và thêm món ăn để bắt đầu</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- Modal Thêm món -->
+<div id="productModal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-gray-800">Thêm món mới</h3>
+            <button onclick="document.getElementById('productModal').classList.add('hidden')"
+                    class="text-gray-400 hover:text-gray-600 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <form method="POST" action="{% url 'menu_management' %}" enctype="multipart/form-data" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_product">
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Hình ảnh (Tùy chọn)</label>
+                <div class="border-2 border-dashed border-gray-200 rounded-xl hover:border-emerald-400 transition-colors bg-gray-50 p-4 text-center cursor-pointer"
+                     onclick="document.getElementById('file-upload').click()">
+                    <svg class="mx-auto h-8 w-8 text-gray-400 mb-2" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                        <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <p class="text-sm text-gray-500" id="file-label">Nhấn để chọn ảnh</p>
+                    <p class="text-xs text-gray-400 mt-1">PNG, JPG tối đa 5MB</p>
+                    <input id="file-upload" name="image" type="file" class="hidden" accept="image/*"
+                           onchange="document.getElementById('file-label').textContent = this.files[0]?.name || 'Nhấn để chọn ảnh'">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tên món <span class="text-red-500">*</span></label>
+                <input type="text" name="product_name" required
+                       class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Giá bán (₫) <span class="text-red-500">*</span></label>
+                    <input type="number" name="base_price" required min="0" step="1"
+                           class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Danh mục <span class="text-red-500">*</span></label>
+                    <select name="category_id" required
+                            class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition bg-white">
+                        <option value="">Chọn mục…</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="document.getElementById('productModal').classList.add('hidden')"
+                        class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-xl font-medium text-sm transition">
+                    Hủy
+                </button>
+                <button type="submit"
+                        class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-medium text-sm transition shadow-sm shadow-emerald-500/30">
+                    Lưu món ăn
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Sửa món -->
+<div id="editProductModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4"
+     onclick="if (event.target === this) closeEditProductModal()">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-gray-800">Sửa thông tin món ăn</h3>
+            <button type="button" onclick="closeEditProductModal()" class="text-gray-400 hover:text-gray-600 transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+        <form method="POST" action="{% url 'menu_management' %}" enctype="multipart/form-data" class="p-6 space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit_product">
+            <input type="hidden" name="product_id" id="edit-prod-id">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tên món <span class="text-red-500">*</span></label>
+                <input type="text" name="product_name" id="edit-prod-name" required
+                       class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Giá bán (₫) <span class="text-red-500">*</span></label>
+                    <input type="number" name="base_price" id="edit-prod-price" required min="0" step="1"
+                           class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Danh mục</label>
+                    <select name="category_id" id="edit-prod-category"
+                            class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        {% for cat in categories %}
+                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Đổi hình ảnh (tùy chọn)</label>
+                <input type="file" name="image" accept="image/*"
+                       class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+            </div>
+            <label class="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input type="checkbox" name="is_recommended" id="edit-prod-recommended" class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                <span>Đánh dấu là Món nổi bật (Best Seller)</span>
+            </label>
+            <div class="flex gap-3 pt-2">
+                <button type="button" onclick="closeEditProductModal()"
+                        class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-xl font-medium text-sm transition cursor-pointer">Hủy</button>
+                <button type="submit"
+                        class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-medium text-sm transition cursor-pointer">Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Quản lý Tùy chọn & Product Variant -->
+<div id="variantModal"
+     class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4"
+     onclick="if (event.target === this) closeVariantModal()">
+    <div role="dialog" aria-modal="true" aria-labelledby="variant-modal-title"
+         class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+            <div>
+                <h3 id="variant-modal-title" class="text-lg font-bold text-slate-900">Tùy chọn &amp; Biến thể (Product Variant)</h3>
+                <p id="variant-modal-subtitle" class="text-xs text-slate-500 mt-0.5">Cấu hình Size, Mức đường, Mức đá, Topping và phụ thu giá</p>
+            </div>
+            <button type="button" onclick="closeVariantModal()" aria-label="Đóng cửa sổ tùy chọn"
+                    class="min-w-[40px] min-h-[40px] rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-5">
+            {% for product in products %}
+            <div id="variant-panel-{{ product.id }}"
+                 data-product-name="{{ product.name }}"
+                 data-product-price="{{ product.base_price|currency }} ₫"
+                 class="variant-product-panel hidden space-y-5">
+
+                <!-- Existing Options & Variants -->
+                {% if product.options.all %}
+                <div class="space-y-4">
+                    {% for opt in product.options.all %}
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h4 class="font-bold text-slate-900 text-sm">{{ opt.name }}</h4>
+                                {% if opt.is_required %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Bắt buộc</span>
+                                {% endif %}
+                                {% if opt.allow_multiple %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Chọn nhiều</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Chọn 1</span>
+                                {% endif %}
+                            </div>
+                            <form method="POST" action="{% url 'menu_management' %}" class="inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_option">
+                                <input type="hidden" name="option_id" value="{{ opt.id }}">
+                                <button type="submit" class="text-xs font-semibold text-red-600 hover:text-red-700 hover:bg-red-50 px-2.5 py-1 rounded-lg transition cursor-pointer">
+                                    Xóa nhóm
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Variants list -->
+                        <div class="flex flex-wrap gap-2">
+                            {% for var in opt.variants.all %}
+                            <div class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+                                <span class="font-semibold text-slate-800">{{ var.name }}</span>
+                                <span class="font-bold {% if var.price_adjustment > 0 %}text-emerald-600{% else %}text-slate-400{% endif %}">
+                                    {% if var.price_adjustment > 0 %}+{{ var.price_adjustment|currency }} ₫{% else %}0 ₫{% endif %}
+                                </span>
+                                <form method="POST" action="{% url 'menu_management' %}" class="inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="delete_variant">
+                                    <input type="hidden" name="variant_id" value="{{ var.id }}">
+                                    <button type="submit" aria-label="Xóa biến thể {{ var.name }}"
+                                            class="text-slate-400 hover:text-red-600 transition cursor-pointer flex items-center">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    </button>
+                                </form>
+                            </div>
+                            {% empty %}
+                            <p class="text-xs text-slate-400 italic">Chưa có biến thể nào trong nhóm này.</p>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Inline Add Variant Form -->
+                        <form method="POST" action="{% url 'menu_management' %}" class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-slate-200/70">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_variant">
+                            <input type="hidden" name="option_id" value="{{ opt.id }}">
+                            <input type="text" name="variant_name" required placeholder="Tên biến thể (VD: Size L, 50% đường...)"
+                                   class="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <input type="number" name="price_adjustment" value="0" step="1000" placeholder="Phụ thu (₫)"
+                                   class="w-full sm:w-32 px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <button type="submit"
+                                    class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition cursor-pointer whitespace-nowrap">
+                                + Thêm biến thể
+                            </button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-6 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
+                    <p class="text-sm font-semibold text-slate-600">Món này chưa có tùy chọn / biến thể nào</p>
+                    <p class="text-xs text-slate-400 mt-1">Tạo nhóm tùy chọn bên dưới (VD: Kích cỡ, Độ cay, Topping) rồi thêm các biến thể.</p>
+                </div>
+                {% endif %}
+
+                <!-- Add New Option Group Form -->
+                <form method="POST" action="{% url 'menu_management' %}" class="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 space-y-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_option">
+                    <input type="hidden" name="product_id" value="{{ product.id }}">
+                    <p class="text-xs font-bold uppercase tracking-wider text-emerald-800">Thêm nhóm tùy chọn mới</p>
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <input type="text" name="option_name" required placeholder="Tên tùy chọn (VD: Kích cỡ, Mức đá, Topping...)"
+                               class="flex-1 px-3.5 py-2.5 bg-white border border-emerald-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button type="submit"
+                                class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold transition cursor-pointer whitespace-nowrap">
+                            + Tạo nhóm tùy chọn
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-5 text-xs text-slate-700">
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="is_required" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>Bắt buộc khách chọn</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" name="allow_multiple" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>Cho phép chọn nhiều biến thể</span>
+                        </label>
+                    </div>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Destructive Delete Confirmation Modal (UI/UX Pro Max) -->
+<div id="delete-modal-overlay"
+     class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-200 flex items-center justify-center p-4"
+     onclick="if (event.target === this) closeDeleteModal()">
+    <div id="delete-modal-card"
+         role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" aria-describedby="delete-modal-desc"
+         class="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-md overflow-hidden transform scale-95 opacity-0 transition-all duration-200">
+        <!-- Header & Close -->
+        <div class="px-6 pt-6 pb-2 flex items-start justify-between gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 flex items-center justify-center flex-shrink-0 text-red-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+            </div>
+            <button type="button" onclick="closeDeleteModal()" aria-label="Đóng hộp thoại xác nhận xóa"
+                    class="min-w-[40px] min-h-[40px] -mt-1 -mr-1 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="px-6 pt-2 pb-5 space-y-4">
+            <div>
+                <h3 id="delete-modal-title" class="text-lg font-bold text-slate-900">Xóa món khỏi thực đơn?</h3>
+                <p id="delete-modal-desc" class="text-sm text-slate-600 mt-1 leading-relaxed">
+                    Hành động này không thể hoàn tác. Món ăn sẽ bị gỡ khỏi thực đơn ngay lập tức.
+                </p>
+            </div>
+
+            <!-- Item Preview Card -->
+            <div id="delete-preview-box" class="flex items-center gap-3.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <div id="delete-preview-thumb-wrap" class="w-14 h-14 rounded-xl bg-slate-200/70 overflow-hidden flex-shrink-0 flex items-center justify-center text-slate-400">
+                    <img id="delete-preview-img" src="" alt="" class="w-full h-full object-cover hidden">
+                    <svg id="delete-preview-placeholder" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <p id="delete-preview-name" class="font-bold text-slate-900 text-sm truncate"></p>
+                    <p id="delete-preview-meta" class="text-xs text-slate-500 mt-0.5 truncate"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions (Cancel receives initial focus to prevent accidental deletion) -->
+        <div class="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex items-center gap-3">
+            <button type="button" id="delete-cancel-btn" onclick="closeDeleteModal()"
+                    class="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 font-semibold text-sm border border-slate-200 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">
+                Hủy bỏ
+            </button>
+            <button type="button" id="delete-confirm-btn" onclick="confirmDeleteAction()"
+                    class="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm shadow-red-600/25 transition inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+                <span id="delete-confirm-label">Xóa món ăn</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let pendingDeleteForm = null;
+
+    function openDeleteModal(formEl) {
+        pendingDeleteForm = formEl;
+        const type = formEl.dataset.deleteType || 'product';
+        const name = formEl.dataset.deleteName || '';
+        const price = formEl.dataset.deletePrice || '';
+        const category = formEl.dataset.deleteCategory || '';
+        const image = formEl.dataset.deleteImage || '';
+
+        const titleEl = document.getElementById('delete-modal-title');
+        const descEl = document.getElementById('delete-modal-desc');
+        const nameEl = document.getElementById('delete-preview-name');
+        const metaEl = document.getElementById('delete-preview-meta');
+        const thumbWrap = document.getElementById('delete-preview-thumb-wrap');
+        const imgEl = document.getElementById('delete-preview-img');
+        const placeholderEl = document.getElementById('delete-preview-placeholder');
+        const confirmLabel = document.getElementById('delete-confirm-label');
+
+        nameEl.textContent = name;
+
+        if (type === 'category') {
+            titleEl.textContent = 'Xóa danh mục này?';
+            descEl.textContent = 'Các món đang thuộc danh mục này sẽ không còn nhóm phân loại. Bạn có chắc chắn muốn xóa?';
+            metaEl.textContent = 'Danh mục thực đơn';
+            thumbWrap.classList.add('hidden');
+            confirmLabel.textContent = 'Xóa danh mục';
+        } else {
+            titleEl.textContent = 'Xóa món khỏi thực đơn?';
+            descEl.textContent = 'Hành động này không thể hoàn tác. Món ăn sẽ bị gỡ khỏi thực đơn khách hàng ngay lập tức.';
+            metaEl.textContent = [category, price].filter(Boolean).join(' · ');
+            thumbWrap.classList.remove('hidden');
+            if (image) {
+                imgEl.src = image;
+                imgEl.alt = name;
+                imgEl.classList.remove('hidden');
+                placeholderEl.classList.add('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+                placeholderEl.classList.remove('hidden');
+            }
+            confirmLabel.textContent = 'Xóa món ăn';
+        }
+
+        const confirmBtn = document.getElementById('delete-confirm-btn');
+        confirmBtn.disabled = false;
+
+        const overlay = document.getElementById('delete-modal-overlay');
+        const card = document.getElementById('delete-modal-card');
+        overlay.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            overlay.classList.remove('opacity-0');
+            overlay.classList.add('opacity-100');
+            card.classList.remove('scale-95', 'opacity-0');
+            card.classList.add('scale-100', 'opacity-100');
+        });
+        document.body.style.overflow = 'hidden';
+
+        // Focus Cancel by default to prevent accidental Enter confirmation
+        setTimeout(() => document.getElementById('delete-cancel-btn')?.focus(), 50);
+    }
+
+    function closeDeleteModal() {
+        pendingDeleteForm = null;
+        const overlay = document.getElementById('delete-modal-overlay');
+        const card = document.getElementById('delete-modal-card');
+        if (!overlay || overlay.classList.contains('hidden')) return;
+        overlay.classList.remove('opacity-100');
+        overlay.classList.add('opacity-0');
+        card.classList.remove('scale-100', 'opacity-100');
+        card.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            overlay.classList.add('hidden');
+            document.body.style.overflow = '';
+        }, 200);
+    }
+
+    function confirmDeleteAction() {
+        if (!pendingDeleteForm) return;
+        const btn = document.getElementById('delete-confirm-btn');
+        const label = document.getElementById('delete-confirm-label');
+        btn.disabled = true;
+        if (label) label.textContent = 'Đang xóa...';
+        pendingDeleteForm.submit();
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeDeleteModal();
+            closeVariantModal();
+            document.getElementById('productModal')?.classList.add('hidden');
+        }
+    });
+
+    function openEditProductModal(btn) {
+        document.getElementById('edit-prod-id').value = btn.dataset.id || '';
+        document.getElementById('edit-prod-name').value = btn.dataset.name || '';
+        document.getElementById('edit-prod-price').value = btn.dataset.price || '0';
+        document.getElementById('edit-prod-category').value = btn.dataset.category || '';
+        document.getElementById('edit-prod-recommended').checked = btn.dataset.recommended === '1';
+        document.getElementById('editProductModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeEditProductModal() {
+        document.getElementById('editProductModal')?.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    function openVariantModal(productId) {
+        const modal = document.getElementById('variantModal');
+        const panel = document.getElementById('variant-panel-' + productId);
+        if (!modal || !panel) return;
+
+        document.querySelectorAll('.variant-product-panel').forEach(el => el.classList.add('hidden'));
+        panel.classList.remove('hidden');
+
+        const titleEl = document.getElementById('variant-modal-title');
+        const subEl = document.getElementById('variant-modal-subtitle');
+        if (titleEl) titleEl.textContent = 'Tùy chọn & Variant — ' + (panel.dataset.productName || '');
+        if (subEl) subEl.textContent = 'Giá gốc: ' + (panel.dataset.productPrice || '');
+
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeVariantModal() {
+        const modal = document.getElementById('variantModal');
+        if (!modal || modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    const INITIAL_OPEN_VARIANTS = "{{ open_variants|default:'' }}";
+    if (INITIAL_OPEN_VARIANTS) {
+        openVariantModal(INITIAL_OPEN_VARIANTS);
+    }
+
+    // ─── Menu Reordering (Drag & Drop + Arrow Buttons) ───────────────────
+    const REORDER_URL = "{% url 'reorder_menu' %}";
+    const MENU_CSRF = "{{ csrf_token }}";
+    let draggedItem = null;
+    let draggedContainer = null;
+
+    function showMenuToast(msg, isError = false) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = `${isError ? 'bg-red-600' : 'bg-emerald-600'} text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300`;
+        el.innerHTML = isError
+            ? `<svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg><span></span>`
+            : `<svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg><span></span>`;
+        el.querySelector('span').textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+            el.classList.add('opacity-0', 'translate-y-1');
+            setTimeout(() => el.remove(), 300);
+        }, 2200);
+    }
+
+    function syncCategorySectionsOrder(orderedCatIds) {
+        const groupsContainer = document.getElementById('menu-category-groups');
+        if (!groupsContainer) return;
+        orderedCatIds.forEach(catId => {
+            const grp = groupsContainer.querySelector(`.menu-category-group[data-group-cat-id="${catId}"]`);
+            if (grp) groupsContainer.appendChild(grp);
+        });
+    }
+
+    async function persistContainerOrder(container) {
+        const sortType = container.dataset.sortType;
+        const orderedIds = Array.from(container.querySelectorAll(':scope > .sortable-item'))
+            .map(el => el.dataset.itemId)
+            .filter(Boolean);
+        if (!sortType || orderedIds.length === 0) return;
+
+        if (sortType === 'category') {
+            syncCategorySectionsOrder(orderedIds);
+        }
+
+        try {
+            const res = await fetch(REORDER_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': MENU_CSRF,
+                },
+                body: JSON.stringify({ type: sortType, ordered_ids: orderedIds }),
+            });
+            const data = await res.json();
+            if (data.success) {
+                showMenuToast(sortType === 'category' ? 'Đã lưu thứ tự danh mục' : 'Đã lưu thứ tự món ăn');
+            } else {
+                showMenuToast(data.error || 'Không thể lưu thứ tự.', true);
+            }
+        } catch (err) {
+            showMenuToast('Lỗi kết nối khi lưu thứ tự.', true);
+        }
+    }
+
+    function moveSortableItem(btn, delta) {
+        const item = btn.closest('.sortable-item');
+        if (!item) return;
+        const container = item.parentElement;
+        const siblings = Array.from(container.querySelectorAll(':scope > .sortable-item'));
+        const index = siblings.indexOf(item);
+        const targetIndex = index + delta;
+        if (targetIndex < 0 || targetIndex >= siblings.length) return;
+
+        if (delta < 0) {
+            container.insertBefore(item, siblings[targetIndex]);
+        } else {
+            container.insertBefore(item, siblings[targetIndex].nextSibling);
+        }
+        persistContainerOrder(container);
+    }
+
+    document.querySelectorAll('[data-sort-type]').forEach(container => {
+        container.addEventListener('dragstart', (e) => {
+            const item = e.target.closest('.sortable-item');
+            if (!item || item.parentElement !== container) return;
+            draggedItem = item;
+            draggedContainer = container;
+            item.classList.add('opacity-50', 'ring-2', 'ring-emerald-500');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', item.dataset.itemId || '');
+        });
+
+        container.addEventListener('dragover', (e) => {
+            if (!draggedItem || draggedContainer !== container) return;
+            const target = e.target.closest('.sortable-item');
+            if (!target || target === draggedItem || target.parentElement !== container) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            const rect = target.getBoundingClientRect();
+            const isAfter = (e.clientX - rect.left) > (rect.width / 2);
+            if (isAfter) {
+                container.insertBefore(draggedItem, target.nextSibling);
+            } else {
+                container.insertBefore(draggedItem, target);
+            }
+        });
+
+        container.addEventListener('drop', (e) => {
+            if (!draggedItem || draggedContainer !== container) return;
+            e.preventDefault();
+            persistContainerOrder(container);
+        });
+
+        container.addEventListener('dragend', () => {
+            if (draggedItem) {
+                draggedItem.classList.remove('opacity-50', 'ring-2', 'ring-emerald-500');
+            }
+            draggedItem = null;
+            draggedContainer = null;
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,89 @@
+﻿{% extends 'sqlserver/base.html' %}
+{% block title %}Đơn hàng & Thanh toán — RestaurantChainDB{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Đơn hàng & Thanh toán (ORDERS)</h1>
+        <p class="text-sm text-slate-500">Bấm <strong>Xác nhận Paid</strong> sẽ kích hoạt Trigger <code>trg_Orders_LoyaltyPoints</code> (2.2.2) tự động cộng điểm khách hàng.</p>
+    </div>
+    <form method="get" class="flex flex-wrap gap-2">
+        <select name="branch_id" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="">-- Tất cả chi nhánh --</option>
+            {% for b in branches %}
+            <option value="{{ b.branch_id }}" {% if selected_branch_id == b.branch_id %}selected{% endif %}>{{ b.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="status" onchange="this.form.submit()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="">-- Tất cả trạng thái --</option>
+            <option value="Pending" {% if status_filter == 'Pending' %}selected{% endif %}>Pending</option>
+            <option value="Paid" {% if status_filter == 'Paid' %}selected{% endif %}>Paid</option>
+            <option value="Cancelled" {% if status_filter == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+    </form>
+</div>
+
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+            <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <th class="px-4 py-3">Đơn</th>
+                    <th class="px-4 py-3">Chi nhánh / Bàn</th>
+                    <th class="px-4 py-3">Khách hàng</th>
+                    <th class="px-4 py-3">CTKM</th>
+                    <th class="px-4 py-3 text-right">Tổng tiền</th>
+                    <th class="px-4 py-3 text-right">Giảm (2.4a)</th>
+                    <th class="px-4 py-3 text-right">Thanh toán</th>
+                    <th class="px-4 py-3">Trạng thái</th>
+                    <th class="px-4 py-3 text-right">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for o in orders %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-mono text-xs font-bold">#{{ o.order_id }}</td>
+                    <td class="px-4 py-3">
+                        <div class="font-semibold text-slate-900">{{ o.branch_name }}</div>
+                        <div class="text-xs text-slate-500">{{ o.table_name }} (Phiên #{{ o.session_id }})</div>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs">{{ o.customer_phone|default:"Khách vãng lai" }}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">{{ o.promotion_name|default:"—" }}</td>
+                    <td class="px-4 py-3 text-right">{{ o.total_amount|currency }}đ</td>
+                    <td class="px-4 py-3 text-right text-amber-700 font-semibold">-{{ o.discount_amount|currency }}đ</td>
+                    <td class="px-4 py-3 text-right font-bold text-emerald-700">{{ o.final_amount|currency }}đ</td>
+                    <td class="px-4 py-3">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold
+                            {% if o.status == 'Paid' %}bg-emerald-100 text-emerald-800
+                            {% elif o.status == 'Pending' %}bg-amber-100 text-amber-800
+                            {% else %}bg-slate-200 text-slate-600{% endif %}">
+                            {{ o.status }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        {% if o.status == 'Pending' %}
+                        <form method="post" class="inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="mark_paid">
+                            <input type="hidden" name="order_id" value="{{ o.order_id }}">
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Xác nhận Paid</button>
+                        </form>
+                        <form method="post" class="inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="mark_cancelled">
+                            <input type="hidden" name="order_id" value="{{ o.order_id }}">
+                            <button type="submit" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-semibold">Hủy</button>
+                        </form>
+                        {% else %}
+                        <span class="text-xs text-slate-400">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Chưa có đơn hàng nào.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

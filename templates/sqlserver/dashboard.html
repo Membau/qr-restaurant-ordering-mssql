@@ -1,0 +1,225 @@
+﻿{% extends 'sqlserver/base.html' %}
+{% block title %}Dashboard Doanh Thu & Hạng Thành Viên (3.3) — RestaurantChainDB{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold text-slate-900">Dashboard Doanh thu & Khách hàng (Màn hình 3.3)</h1>
+    <p class="text-sm text-slate-500">
+        Gọi trực tiếp <code class="px-1.5 py-0.5 bg-slate-200 rounded text-xs">sp_Dashboard_RevenueByBranch</code>,
+        <code class="px-1.5 py-0.5 bg-slate-200 rounded text-xs">fn_CustomersNearNextRank</code> và
+        <code class="px-1.5 py-0.5 bg-slate-200 rounded text-xs">fn_CalcOrderDiscount</code>.
+    </p>
+</div>
+
+<!-- Filter Bar -->
+<form method="get" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Từ ngày (@from_date)</label>
+        <input type="date" name="from_date" value="{{ from_date }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Đến ngày (@to_date)</label>
+        <input type="date" name="to_date" value="{{ to_date }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Thành phố (@city)</label>
+        <select name="city" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="">-- Tất cả --</option>
+            {% for c in cities %}
+            <option value="{{ c }}" {% if city == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Doanh thu tối thiểu (@min_revenue)</label>
+        <input type="number" min="0" name="min_revenue" value="{{ min_revenue }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Điểm còn thiếu &le; (2.4b)</label>
+        <input type="number" name="max_points_needed" value="{{ max_points_needed }}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    </div>
+    <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm">
+        Thống kê
+    </button>
+</form>
+
+<!-- KPI Cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng doanh thu (Paid)</p>
+        <p class="text-2xl font-extrabold text-emerald-700 mt-1">{{ total_revenue|currency }}đ</p>
+    </div>
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng số đơn Paid</p>
+        <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ total_orders }}</p>
+    </div>
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tổng phiên ăn</p>
+        <p class="text-2xl font-extrabold text-slate-900 mt-1">{{ total_sessions }}</p>
+    </div>
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Giá trị TB / đơn</p>
+        <p class="text-2xl font-extrabold text-sky-700 mt-1">{{ overall_avg|currency }}đ</p>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-bold text-slate-800 mb-3">Biểu đồ doanh thu theo chi nhánh</h2>
+        <div class="h-64">
+            <canvas id="revenueBarChart"></canvas>
+        </div>
+    </div>
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-bold text-slate-800 mb-3">Tỷ trọng số đơn hàng</h2>
+        <div class="h-64">
+            <canvas id="ordersPieChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Table -->
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-6">
+    <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Chi tiết Doanh thu Chi nhánh (sp_Dashboard_RevenueByBranch)</h2>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+            <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <th class="px-4 py-3">Chi nhánh</th>
+                    <th class="px-4 py-3">Thành phố</th>
+                    <th class="px-4 py-3 text-right">Số phiên</th>
+                    <th class="px-4 py-3 text-right">Số đơn Paid</th>
+                    <th class="px-4 py-3 text-right">Tổng doanh thu</th>
+                    <th class="px-4 py-3 text-right">TB / đơn</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for r in revenue_rows %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-semibold text-slate-900">#{{ r.branch_id }} — {{ r.branch_name }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ r.city }}</td>
+                    <td class="px-4 py-3 text-right">{{ r.session_count }}</td>
+                    <td class="px-4 py-3 text-right font-semibold">{{ r.order_count }}</td>
+                    <td class="px-4 py-3 text-right font-bold text-emerald-700">{{ r.total_revenue|currency }}đ</td>
+                    <td class="px-4 py-3 text-right text-slate-700">{{ r.avg_order_value|currency }}đ</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Không có chi nhánh nào đạt điều kiện lọc.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Function 2.4b & 2.4a -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200">
+            <h2 class="text-sm font-bold text-slate-900">Khách hàng sắp lên hạng (fn_CustomersNearNextRank({{ max_points_needed }}))</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                    <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                        <th class="px-4 py-3">Khách hàng</th>
+                        <th class="px-4 py-3">SĐT</th>
+                        <th class="px-4 py-3 text-right">Điểm hiện tại</th>
+                        <th class="px-4 py-3">Hạng hiện tại</th>
+                        <th class="px-4 py-3">Hạng kế tiếp</th>
+                        <th class="px-4 py-3 text-right">Còn thiếu</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    {% for c in near_rank_rows %}
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-semibold text-slate-900">{{ c.full_name }}</td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ c.phone }}</td>
+                        <td class="px-4 py-3 text-right font-semibold">{{ c.loyalty_points }}</td>
+                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-xs font-semibold">{{ c.current_rank }}</span></td>
+                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold">{{ c.next_rank }}</span></td>
+                        <td class="px-4 py-3 text-right font-bold text-emerald-700">{{ c.points_needed }} điểm</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Không có khách hàng nào trong ngưỡng điểm này.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <h2 class="text-sm font-bold text-slate-900 mb-1">Tra cứu giảm giá đơn (2.4a)</h2>
+        <p class="text-xs text-slate-500 mb-4">Gọi <code>SELECT dbo.fn_CalcOrderDiscount(@order_id)</code></p>
+        <form method="get" class="space-y-3">
+            <input type="hidden" name="from_date" value="{{ from_date }}">
+            <input type="hidden" name="to_date" value="{{ to_date }}">
+            <input type="hidden" name="city" value="{{ city }}">
+            <input type="hidden" name="min_revenue" value="{{ min_revenue }}">
+            <input type="hidden" name="max_points_needed" value="{{ max_points_needed }}">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Mã đơn hàng (order_id)</label>
+                <input type="number" name="order_id" value="{{ check_order_id }}" placeholder="VD: 1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+            </div>
+            <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">
+                Tính giảm giá
+            </button>
+        </form>
+        {% if discount_lookup %}
+        <div class="mt-4 p-4 rounded-xl border {% if discount_lookup.discount_amount < 0 %}border-red-200 bg-red-50 text-red-800{% else %}border-emerald-200 bg-emerald-50 text-emerald-900{% endif %}">
+            <p class="text-xs font-semibold">Đơn #{{ discount_lookup.order_id }}</p>
+            {% if discount_lookup.discount_amount < 0 %}
+            <p class="text-base font-bold mt-1">Trả về: -1 (Đơn không tồn tại)</p>
+            {% else %}
+            <p class="text-lg font-extrabold mt-1">Giảm: {{ discount_lookup.discount_amount|currency }}đ</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+{{ chart_labels|json_script:"chart-labels-data" }}
+{{ chart_revenues|json_script:"chart-revenues-data" }}
+{{ chart_orders|json_script:"chart-orders-data" }}
+<script>
+const labels = JSON.parse(document.getElementById('chart-labels-data').textContent);
+const revenues = JSON.parse(document.getElementById('chart-revenues-data').textContent);
+const ordersCount = JSON.parse(document.getElementById('chart-orders-data').textContent);
+
+if (labels.length > 0 && window.Chart) {
+    new Chart(document.getElementById('revenueBarChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Doanh thu (VNĐ)',
+                data: revenues,
+                backgroundColor: '#059669',
+                borderRadius: 8,
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+
+    new Chart(document.getElementById('ordersPieChart'), {
+        type: 'doughnut',
+        data: {
+            labels: labels,
+            datasets: [{
+                data: ordersCount,
+                backgroundColor: ['#059669', '#0284c7', '#d97706', '#7c3aed', '#e11d48'],
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,708 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <title>MemBau - Giải pháp phần mềm F&B, Dịch vụ</title>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <meta content="Phần mềm quản lý nhà hàng, quán cafe, spa, salon" name="keywords">
+  <meta content="MemBau là nền tảng quản lý bán hàng và dịch vụ số hóa toàn diện." name="description">
+
+  <!-- Favicons -->
+  <link href="{% static 'img/favicon.png' %}" rel="icon">
+  <link href="{% static 'img/apple-touch-icon.png' %}" rel="apple-touch-icon">
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css?family=Montserrat:300,400,500,700|Open+Sans:300,300i,400,400i,700,700i"
+    rel="stylesheet">
+
+  <!-- Bootstrap CSS File -->
+  <link href="{% static 'lib/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+
+  <!-- Libraries CSS Files -->
+  <link href="{% static 'lib/font-awesome/css/font-awesome.min.css' %}" rel="stylesheet">
+  <link href="{% static 'lib/ionicons/css/ionicons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'lib/aos/aos.css' %}" rel="stylesheet">
+  <link href="{% static 'lib/magnific-popup/magnific-popup.css' %}" rel="stylesheet">
+
+  <!-- Main Stylesheet File -->
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+
+<body>
+
+  <!--==========================
+    Header
+  ============================-->
+  <header id="header">
+    <div class="container">
+
+      <div id="logo" class="pull-left">
+        <h1><a href="#intro" class="scrollto">MemBau</a></h1>
+      </div>
+
+      <nav id="nav-menu-container">
+        <ul class="nav-menu">
+          <li class="menu-active"><a href="#intro">Trang chủ</a></li>
+          <li><a href="#about">Giải pháp</a></li>
+          <li><a href="#features">Tính năng</a></li>
+          <li><a href="#pricing">Bảng giá</a></li>
+          <li><a href="#gallery">Giao diện thực tế</a></li>
+          <li><a href="#contact">Liên hệ</a></li>
+          <li><a href="{% url 'login' %}" style="background: #1dc8cd; color: #fff; border-radius: 50px; padding: 8px 25px; margin-left: 15px;">Đăng nhập</a></li>
+        </ul>
+      </nav><!-- #nav-menu-container -->
+    </div>
+  </header><!-- #header -->
+
+  <!--==========================
+    Intro Section
+  ============================-->
+  <section id="intro">
+
+    <div class="intro-text">
+      <h2>Biến mọi cửa hàng thành thông minh</h2>
+      <p> QR để đặt món, đặt lịch chỉ trong vài giây.</p>
+      <a href="#about" class="btn-get-started scrollto">Dùng thử miễn phí</a>
+    </div>
+
+    <div class="product-screens">
+      <div class="product-screen-1" data-aos="fade-up" data-aos-delay="400">
+        <img src="{% static 'img/product-screen-1.png' %}" alt="">
+      </div>
+      <div class="product-screen-2" data-aos="fade-up" data-aos-delay="200">
+        <img src="{% static 'img/product-screen-2.png' %}" alt="">
+      </div>
+      <div class="product-screen-3" data-aos="fade-up">
+        <img src="{% static 'img/product-screen-3.png' %}" alt="">
+      </div>
+    </div>
+
+  </section><!-- #intro -->
+
+  <main id="main">
+
+    <!--==========================
+      About Us Section
+    ============================-->
+    <section id="about" class="section-bg">
+      <div class="container-fluid">
+        <div class="section-header">
+          <h3 class="section-title">Về MemBau</h3>
+          <span class="section-divider"></span>
+          <p class="section-description">
+            MemBau là nền tảng quản lý bán hàng và dịch vụ số hóa toàn diện, thiết kế riêng cho nhà hàng, quán cafe,
+            spa, salon và phòng khám. Chúng tôi giúp doanh nghiệp tự động hóa quy trình đặt món, đặt lịch và quản lý
+            khách hàng chỉ với vài thao tác.
+          </p>
+        </div>
+
+        <div class="row">
+          <div class="col-lg-6 about-img" data-aos="fade-right">
+            <img src="{% static 'img/about-img.jpg' %}" alt="">
+          </div>
+
+          <div class="col-lg-6 content" data-aos="fade-left">
+            <h2>Giải pháp quản lý tinh gọn, nâng tầm trải nghiệm khách hàng</h2>
+            <h3>Chấm dứt tình trạng quá tải, sai sót đơn hàng và lãng phí thời gian vào quy trình thủ công.</h3>
+            <p>
+              Thay vì phụ thuộc vào cách vận hành truyền thống tốn kém nhân sự, MemBau mang đến một hệ sinh thái số
+              thông minh, giúp bạn tập trung vào việc cốt lõi nhất: Mang lại sản phẩm và dịch vụ tuyệt vời cho khách
+              hàng.
+            </p>
+
+            <ul>
+              <li><i class="ion-android-checkmark-circle"></i> Tối ưu hóa vận hành, giảm ngay 50% áp lực cho nhân sự
+                trong những khung giờ cao điểm.</li>
+              <li><i class="ion-android-checkmark-circle"></i> Nâng tầm trải nghiệm, khách hàng hoàn toàn chủ động từ
+                lúc quét mã xem menu đến khi thanh toán.</li>
+              <li><i class="ion-android-checkmark-circle"></i> Dữ liệu tập trung hoàn toàn, giúp bạn quản lý doanh thu
+                chặt chẽ và chăm sóc khách hàng cá nhân hóa.</li>
+            </ul>
+
+          </div>
+        </div>
+
+      </div>
+    </section><!-- #about -->
+
+    <!--==========================
+      Product Featuress Section
+    ============================-->
+    <section id="features">
+      <div class="container">
+
+        <div class="row">
+
+          <div class="col-lg-8 offset-lg-4">
+            <div class="section-header" data-aos="fade" data-aos-duration="1000">
+              <h3 class="section-title">Tính năng nổi bật</h3>
+              <span class="section-divider"></span>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-5 features-img">
+            <img src="{% static 'img/product-features.png' %}" alt="" data-aos="fade-right"
+              data-aos-easing="ease-out-back">
+          </div>
+
+          <div class="col-lg-8 col-md-7 ">
+
+            <div class="row">
+
+              <div class="col-lg-6 col-md-6 box" data-aos="fade-left">
+                <div class="icon"><i class="ion-ios-speedometer-outline"></i></div>
+                <h4 class="title"><a href="">Quét QR đặt món</a></h4>
+                <p class="description">Khách hàng quét mã QR tại bàn để xem menu trực quan và gọi món ngay lập tức mà
+                  không cần gọi nhân viên.</p>
+              </div>
+              <div class="col-lg-6 col-md-6 box" data-aos="fade-left" data-aos-delay="100">
+                <div class="icon"><i class="ion-ios-flask-outline"></i></div>
+                <h4 class="title"><a href="">Đặt lịch trực tuyến</a></h4>
+                <p class="description">Cung cấp trang đặt hẹn chuyên nghiệp, giúp khách hàng dễ dàng đặt bàn, lịch khám
+                  hay làm đẹp mọi lúc, mọi nơi.</p>
+              </div>
+              <div class="col-lg-6 col-md-6 box" data-aos="fade-left" data-aos-delay="200">
+                <div class="icon"><i class="ion-social-buffer-outline"></i></div>
+                <h4 class="title"><a href="">Thanh toán siêu tốc</a></h4>
+                <p class="description">Hỗ trợ đa dạng phương thức thanh toán điện tử (VietQR, ví điện tử, thẻ), giúp quá
+                  trình chốt đơn diễn ra trong chớp mắt.</p>
+              </div>
+              <div class="col-lg-6 col-md-6 box" data-aos="fade-left" data-aos-delay="300">
+                <div class="icon"><i class="ion-ios-analytics-outline"></i></div>
+                <h4 class="title"><a href="">Quản lý khách hàng</a></h4>
+                <p class="description">Lưu trữ thông tin chi tiết và lịch sử sử dụng dịch vụ để xây dựng các chương
+                  trình thẻ thành viên và ưu đãi hiệu quả.</p>
+              </div>
+              <div class="col-lg-6 col-md-6 box" data-aos="fade-left" data-aos-delay="400">
+                <div class="icon"><i class="ion-ios-pie-outline"></i></div>
+                <h4 class="title"><a href="">Báo cáo doanh thu</a></h4>
+                <p class="description">Theo dõi sát sao hiệu suất kinh doanh với hệ thống biểu đồ trực quan, cập nhật
+                  liên tục theo thời gian thực.</p>
+              </div>
+              <div class="col-lg-6 col-md-6 box" data-aos="fade-left" data-aos-delay="500">
+                <div class="icon"><i class="ion-ios-bell-outline"></i></div>
+                <h4 class="title"><a href="">Thông báo Real-time</a></h4>
+                <p class="description">Chủ cửa hàng và bộ phận bếp/dịch vụ lập tức nhận được thông báo qua màn hình ngay
+                  khi có đơn hàng hoặc lịch hẹn mới.</p>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section><!-- #features -->
+
+    <!--==========================
+      Product Advanced Featuress Section
+    ============================-->
+    <section id="advanced-features">
+
+      <div class="features-row section-bg">
+        <div class="container">
+          <div class="row">
+            <div class="col-12">
+              <img class="advanced-feature-img-right" src="{% static 'img/advanced-feature-1.jpg' %}" alt=""
+                data-aos="fade-left">
+              <div data-aos="fade-right">
+                <h2>Tự động hóa quy trình phục vụ từ A đến Z</h2>
+                <h3>Xóa bỏ khoảng thời gian chết của nhân viên và khách hàng.</h3>
+                <p>Không còn tình trạng khách phải vẫy tay chờ đợi để gọi món. Khách hàng chỉ cần quét QR, chọn món, và
+                  mọi thông tin đơn hàng lập tức được đồng bộ chuyển thẳng tới khu vực bếp/bar hoặc quầy thu ngân. Quy
+                  trình này giúp tốc độ phục vụ nhanh hơn 50% và gần như loại bỏ hoàn toàn rủi ro sai sót món.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="features-row">
+        <div class="container">
+          <div class="row">
+            <div class="col-12">
+              <img class="advanced-feature-img-left" src="{% static 'img/advanced-feature-2.jpg' %}" alt="">
+              <div data-aos="fade-left">
+                <h2>Quản lý lịch hẹn thông minh và linh hoạt</h2>
+                <i class="ion-ios-paper-outline" data-aos="fade-left"></i>
+                <p data-aos="fade-left">Với các mô hình dịch vụ như spa, salon hay phòng khám, việc sắp xếp thời gian là
+                  yếu tố sống còn.</p>
+                <i class="ion-ios-color-filter-outline" data-aos="fade-left" data-aos-delay="200"></i>
+                <p data-aos="fade-left" data-aos-delay="200">MemBau cung cấp công cụ xếp lịch trực quan, nhắc lịch tự
+                  động cho khách qua tin nhắn.</p>
+                <i class="ion-ios-barcode-outline" data-aos="fade-left" data-aos-delay="400"></i>
+                <p data-aos="fade-left" data-aos-delay="400">Chống tình trạng chồng chéo lịch và giúp chủ cửa hàng tối
+                  ưu công suất phục vụ của từng kỹ thuật viên hoặc bác sĩ.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="features-row section-bg">
+        <div class="container">
+          <div class="row">
+            <div class="col-12">
+              <img class="advanced-feature-img-right" src="{% static 'img/advanced-feature-3.jpg' %}" alt=""
+                data-aos="fade-left">
+              <div data-aos="fade-right">
+                <h2>Kiểm soát hoạt động kinh doanh mọi lúc, mọi nơi</h2>
+                <h3>Nắm trọn mọi dữ liệu kinh doanh ngay trong tầm tay.</h3>
+                <p>Bạn không cần phải có mặt 24/24 tại cửa hàng.</p>
+                <i class="ion-ios-albums-outline"></i>
+                <p>Chỉ với một chiếc điện thoại di động hoặc iPad kết nối mạng, bạn có thể theo dõi chính xác số bàn
+                  đang có khách, tiến độ hoàn thành dịch vụ, tổng doanh thu trong ngày và hiệu suất làm việc của toàn bộ
+                  nhân viên theo thời gian thực.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section><!-- #advanced-features -->
+
+    <!--==========================
+      Call To Action Section
+    ============================-->
+    <section id="call-to-action">
+      <div class="container">
+        <div class="row">
+          <div class="col-lg-9 text-center text-lg-left">
+            <h3 class="cta-title">Sẵn sàng số hóa quy trình kinh doanh?</h3>
+            <p class="cta-text"> Đã đến lúc tạm biệt những cuốn sổ ghi chép thủ công và hệ thống quản lý lỗi thời. Trải
+              nghiệm ngay giải pháp đột phá của MemBau để biến mỗi lượt khách ghé thăm thành một khách hàng trung thành.
+            </p>
+          </div>
+          <div class="col-lg-3 cta-btn-container text-center">
+            <a class="cta-btn align-middle" href="#">Demo</a>
+          </div>
+        </div>
+
+      </div>
+    </section><!-- #call-to-action -->
+
+    <!--==========================
+      More Features Section
+    ============================-->
+    <section id="more-features" class="section-bg">
+      <div class="container">
+
+        <div class="section-header">
+          <h3 class="section-title">Những gì MemBau mang lại</h3>
+          <span class="section-divider"></span>
+          <p class="section-description">Không chỉ là một phần mềm quản lý, chúng tôi mang đến động lực tăng trưởng thực
+            sự cho doanh nghiệp của bạn.</p>
+        </div>
+
+        <div class="row">
+
+          <div class="col-lg-6">
+            <div class="box" data-aos="fade-right">
+              <div class="icon"><i class="ion-ios-stopwatch-outline"></i></div>
+              <h4 class="title"><a href="">Tiết kiệm nhân sự</a></h4>
+              <p class="description">Giảm tải đến 30% khối lượng công việc tay chân cho nhân viên phục vụ và lễ tân,
+                giúp tối ưu chi phí vận hành mỗi tháng.</p>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="box" data-aos="fade-left">
+              <div class="icon"><i class="ion-ios-bookmarks-outline"></i></div>
+              <h4 class="title"><a href="">Tăng doanh thu</a></h4>
+              <p class="description">Giao diện đặt món bắt mắt cùng hệ thống gợi ý món/dịch vụ đi kèm (upsell) thông
+                minh giúp tăng giá trị trung bình trên mỗi đơn hàng.</p>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="box" data-aos="fade-right">
+              <div class="icon"><i class="ion-ios-heart-outline"></i></div>
+              <h4 class="title"><a href="">Giảm thiểu sai sót</a></h4>
+              <p class="description">Yêu cầu đi trực tiếp từ màn hình điện thoại của khách đến thẳng hệ thống, chấm dứt
+                rủi ro nghe nhầm, ghi thiếu món hay xếp nhầm lịch hẹn.</p>
+            </div>
+          </div>
+
+          <div class="col-lg-6">
+            <div class="box" data-aos="fade-left">
+              <div class="icon"><i class="ion-ios-analytics-outline"></i></div>
+              <h4 class="title"><a href="">Tăng trải nghiệm khách hàng</a></h4>
+              <p class="description">Mang lại sự tiện lợi, hiện đại và tính riêng tư tuyệt đối, giúp khách hàng cảm thấy
+                thoải mái trong suốt quá trình trải nghiệm dịch vụ.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section><!-- #more-features -->
+    <!--==========================
+      Pricing Section
+    ============================-->
+    <section id="pricing" class="section-bg">
+      <div class="container">
+
+        <div class="section-header">
+          <h3 class="section-title">Bảng giá giải pháp</h3>
+          <span class="section-divider"></span>
+          <p class="section-description">Lựa chọn gói giải pháp phù hợp nhất với quy mô kinh doanh của bạn. Chi phí minh
+            bạch, không phát sinh chi phí ẩn.</p>
+        </div>
+
+        <div class="row">
+
+          <div class="col-lg-4 col-md-6">
+            <div class="box" data-aos="fade-right">
+              <h3>Starter</h3>
+              <h4>299.000<span> VNĐ/tháng</span></h4>
+              <ul>
+                <li><i class="ion-android-checkmark-circle"></i> Quản lý 01 chi nhánh cửa hàng</li>
+                <li><i class="ion-android-checkmark-circle"></i> Menu QR / Đặt lịch hẹn cơ bản</li>
+                <li><i class="ion-android-checkmark-circle"></i> Quản lý tối đa 50 khách hàng cùng lúc</li>
+                <li><i class="ion-android-checkmark-circle"></i> Báo cáo doanh thu tiêu chuẩn</li>
+                <li><i class="ion-android-checkmark-circle"></i> Hỗ trợ kỹ thuật trong giờ hành chính</li>
+              </ul>
+              <a href="#" class="get-started-btn">Đăng ký ngay</a>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6">
+            <div class="box featured" data-aos="fade-up">
+              <h3>Business</h3>
+              <h4>799.000<span> VNĐ/tháng</span></h4>
+              <ul>
+                <li><i class="ion-android-checkmark-circle"></i> Quản lý lên đến 03 chi nhánh</li>
+                <li><i class="ion-android-checkmark-circle"></i> Đầy đủ tính năng QR & Đặt lịch cao cấp</li>
+                <li><i class="ion-android-checkmark-circle"></i> Quản lý tệp khách hàng không giới hạn</li>
+                <li><i class="ion-android-checkmark-circle"></i> Tính năng Upsell & Marketing tự động</li>
+                <li><i class="ion-android-checkmark-circle"></i> Hỗ trợ kỹ thuật ưu tiên 24/7</li>
+              </ul>
+              <a href="#" class="get-started-btn">Đăng ký ngay</a>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6">
+            <div class="box" data-aos="fade-left">
+              <h3>Custom</h3>
+              <h4>Liên hệ<span></span></h4>
+              <ul>
+                <li><i class="ion-android-checkmark-circle"></i> Thanh toán một lần sử dụng mãi mãi</li>
+                <li><i class="ion-android-checkmark-circle"></i> Tích hợp hệ thống phần cứng/POS riêng biệt</li>
+                <li><i class="ion-android-checkmark-circle"></i> Tùy chỉnh giao diện theo nhận diện thương hiệu</li>
+                <li><i class="ion-android-checkmark-circle"></i> Bảo mật cao</li>
+                <li><i class="ion-android-checkmark-circle"></i> Tự quản lý máy chủ</li>
+              </ul>
+              <a href="#" class="get-started-btn">Liên hệ tư vấn</a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section><!-- #pricing -->
+
+
+    <!--==========================
+      Frequently Asked Questions Section
+    ============================-->
+    <section id="faq">
+      <div class="container">
+
+        <div class="section-header">
+          <h3 class="section-title">Câu hỏi thường gặp</h3>
+          <span class="section-divider"></span>
+          <p class="section-description">Tổng hợp những thắc mắc phổ biến nhất khi khách hàng bắt đầu sử dụng hệ thống
+            MemBau.</p>
+        </div>
+
+        <ul id="faq-list" data-aos="fade-up">
+          <li>
+            <a data-toggle="collapse" class="collapsed" href="#faq1">Cửa hàng của tôi cần chuẩn bị gì để dùng tính năng
+              quét QR đặt món? <i class="ion-android-remove"></i></a>
+            <div id="faq1" class="collapse" data-parent="#faq-list">
+              <p>
+                Bạn chỉ cần khởi tạo cửa hàng trên hệ thống MemBau, chúng tôi sẽ hỗ trợ tạo và in mã QR. Khách hàng dùng
+                điện thoại cá nhân (iOS/Android) quét mã để gọi món mà không cần tải hay cài đặt bất kỳ ứng dụng nào.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq2" class="collapsed">Menu QR có thể cập nhật món ăn hoặc giá tiền ngay
+              lập tức không? <i class="ion-android-remove"></i></a>
+            <div id="faq2" class="collapse" data-parent="#faq-list">
+              <p>
+                Hoàn toàn có thể. Mọi thay đổi về thêm/bớt món, tình trạng "hết hàng" hay cập nhật giá trên hệ thống
+                quản lý sẽ được đồng bộ ngay lập tức (real-time) sang giao diện thiết bị của khách hàng.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq3" class="collapsed">Khách hàng có thể hủy hoặc dời lịch hẹn đã đặt
+              không? <i class="ion-android-remove"></i></a>
+            <div id="faq3" class="collapse" data-parent="#faq-list">
+              <p>
+                Có. Khách hàng có thể chủ động hủy hoặc dời lịch thông qua đường link xác nhận. Hệ thống sẽ ngay lập tức
+                giải phóng khung giờ đó và gửi thông báo nhắc nhở đến lễ tân của bạn.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq4" class="collapsed">Hệ thống có gửi tin nhắn nhắc lịch hẹn cho khách
+              hàng không? <i class="ion-android-remove"></i></a>
+            <div id="faq4" class="collapse" data-parent="#faq-list">
+              <p>
+                Có, MemBau hỗ trợ tính năng tự động gửi tin nhắn SMS, Zalo ZNS hoặc Email nhắc lịch hẹn trước giờ phục
+                vụ, giúp cửa hàng giảm thiểu tối đa tỷ lệ khách hàng vắng mặt (no-show).
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq5" class="collapsed">MemBau hỗ trợ những hình thức thanh toán trực tuyến
+              nào? <i class="ion-android-remove"></i></a>
+            <div id="faq5" class="collapse" data-parent="#faq-list">
+              <p>
+                Chúng tôi hỗ trợ đa dạng phương thức: Tiền mặt, Thẻ tín dụng/ghi nợ, Chuyển khoản ngân hàng (VietQR
+                động) và các ví điện tử phổ biến như MoMo, ZaloPay.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq6" class="collapsed">Tiền khách thanh toán qua mã QR sẽ được chuyển về
+              đâu? <i class="ion-android-remove"></i></a>
+            <div id="faq6" class="collapse" data-parent="#faq-list">
+              <p>
+                Toàn bộ doanh thu thanh toán trực tuyến qua mã VietQR sẽ được chuyển thẳng về tài khoản ngân hàng cá
+                nhân hoặc doanh nghiệp mà bạn đã thiết lập, MemBau không giữ lại dòng tiền của bạn.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq7" class="collapsed">Thời gian triển khai phần mềm cho một cửa hàng là
+              bao lâu? <i class="ion-android-remove"></i></a>
+            <div id="faq7" class="collapse" data-parent="#faq-list">
+              <p>
+                Quá trình thiết lập dữ liệu ban đầu và đào tạo cách sử dụng cho toàn bộ cửa hàng thông thường chỉ mất từ
+                1 đến 2 giờ đồng hồ. Giao diện được thiết kế cực kỳ trực quan nên bất kỳ nhân viên nào cũng dùng được
+                ngay.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq8" class="collapsed">Tôi có được hỗ trợ kỹ thuật trong quá trình sử dụng
+              không? <i class="ion-android-remove"></i></a>
+            <div id="faq8" class="collapse" data-parent="#faq-list">
+              <p>
+                Chắc chắn rồi! MemBau cung cấp đội ngũ hỗ trợ kỹ thuật 24/7 (với gói Business) và hỗ trợ giờ hành chính
+                (với gói Starter), sẵn sàng giải quyết và đồng hành cùng mọi khó khăn của bạn.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq9" class="collapsed">Bảng giá đã bao gồm thuế phí chưa? Có chi phí phát
+              sinh nào không? <i class="ion-android-remove"></i></a>
+            <div id="faq9" class="collapse" data-parent="#faq-list">
+              <p>
+                Bảng giá niêm yết trên website là chi phí trọn gói sử dụng phần mềm. Chúng tôi cam kết không thu thêm
+                bất kỳ phụ phí duy trì, phí khởi tạo hay chi phí ẩn nào khác.
+              </p>
+            </div>
+          </li>
+
+          <li>
+            <a data-toggle="collapse" href="#faq10" class="collapsed">Tôi có thể nâng cấp gói dịch vụ sau này khi mở
+              rộng quán không? <i class="ion-android-remove"></i></a>
+            <div id="faq10" class="collapse" data-parent="#faq-list">
+              <p>
+                Hoàn toàn được. Bạn có thể bắt đầu làm quen với gói Starter, sau đó linh hoạt nâng cấp lên Business hoặc
+                Enterprise bất cứ lúc nào nhu cầu kinh doanh và chi nhánh mở rộng.
+              </p>
+            </div>
+          </li>
+
+        </ul>
+
+      </div>
+    </section><!-- #faq -->
+
+    <!--==========================
+      Gallery Section
+    ============================-->
+    <section id="gallery">
+      <div class="container-fluid">
+        <div class="section-header">
+          <h3 class="section-title">Các giao diện thực tế</h3>
+          <span class="section-divider"></span>
+          <p class="section-description">Khám phá màn hình quản lý trực quan và trải nghiệm người dùng hiện đại, được
+            tối ưu hoàn hảo trên mọi thiết bị.</p>
+        </div>
+
+        <div class="row no-gutters">
+
+          <div class="col-lg-4 col-md-6">
+            <div class="gallery-item" data-aos="fade-up">
+              <a href="{% static 'img/gallery/gallery-1.jpg' %}" class="gallery-popup">
+                <img src="{% static 'img/gallery/gallery-1.jpg' %}"
+                  alt="Giao diện gọi món trên điện thoại với hình ảnh món ăn sắc nét, hấp dẫn.">
+              </a>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6">
+            <div class="gallery-item" data-aos="fade-up">
+              <a href="{% static 'img/gallery/gallery-2.jpg' %}" class="gallery-popup">
+                <img src="{% static 'img/gallery/gallery-2.jpg' %}"
+                  alt="Màn hình quản lý lịch hẹn thông minh dạng lịch block dành cho chủ spa/salon.">
+              </a>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6">
+            <div class="gallery-item" data-aos="fade-up">
+              <a href="{% static 'img/gallery/gallery-3.jpg' %}" class="gallery-popup">
+                <img src="{% static 'img/gallery/gallery-3.jpg' %}"
+                  alt="Báo cáo doanh thu dạng biểu đồ trực quan, theo dõi real-time trên thiết bị iPad.">
+              </a>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6">
+            <div class="gallery-item" data-aos="fade-up">
+              <a href="{% static 'img/gallery/gallery-4.jpg' %}" class="gallery-popup">
+                <img src="{% static 'img/gallery/gallery-4.jpg' %}"
+                  alt="Màn hình nhận đơn hàng và điều phối quy trình dành riêng cho khu vực bếp/bar.">
+              </a>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6">
+            <div class="gallery-item" data-aos="fade-up">
+              <a href="{% static 'img/gallery/gallery-5.jpg' %}" class="gallery-popup">
+                <img src="{% static 'img/gallery/gallery-5.jpg' %}"
+                  alt="Giao diện lưu trữ danh sách hồ sơ, thẻ thành viên và lịch sử giao dịch của khách hàng.">
+              </a>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-6">
+            <div class="gallery-item" data-aos="fade-up">
+              <a href="{% static 'img/gallery/gallery-6.jpg' %}" class="gallery-popup">
+                <img src="{% static 'img/gallery/gallery-6.jpg' %}"
+                  alt="Màn hình thanh toán hỗ trợ mã VietQR siêu tốc trên thiết bị di động.">
+              </a>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section><!-- #gallery -->
+
+    <!--==========================
+      Contact Section
+    ============================-->
+    <section id="contact">
+      <div class="container">
+        <div class="row" data-aos="fade-up">
+
+          <div class="col-lg-4 col-md-4">
+            <div class="contact-about">
+              <h3>MemBau</h3>
+              <p>Giải pháp số hóa toàn diện giúp doanh nghiệp dịch vụ bứt phá doanh thu và tối ưu quy trình quản lý.</p>
+              <div class="social-links">
+                <a href="https://www.facebook.com/MemBau1411/" class="facebook"><i class="fa fa-facebook"></i></a>
+                <a href="https://www.linkedin.com/in/membau/" class="linkedin"><i class="fa fa-linkedin"></i></a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-3 col-md-4">
+            <div class="info">
+              <div>
+                <i class="ion-ios-location-outline"></i>
+                <p>TP. Buôn Ma Thuột<br>Việt Nam</p>
+              </div>
+
+              <div>
+                <i class="ion-ios-email-outline"></i>
+                <p>membaunguyen@gmail.com</p>
+              </div>
+
+              <div>
+                <i class="ion-ios-telephone-outline"></i>
+                <p>+84 877 581 411</p>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="col-lg-5 col-md-8">
+            <div class="form">
+              <div id="sendmessage">Tin nhắn của bạn đã được gửi. Xin cảm ơn!</div>
+              <div id="errormessage"></div>
+              <form action="" method="post" role="form" class="contactForm">
+                <div class="form-row">
+                  <div class="form-group col-lg-6">
+                    <input type="text" name="name" class="form-control" id="name"
+                      placeholder="Tên của bạn / Doanh nghiệp" data-rule="minlen:4"
+                      data-msg="Vui lòng nhập ít nhất 4 ký tự" />
+                    <div class="validation"></div>
+                  </div>
+                  <div class="form-group col-lg-6">
+                    <input type="email" class="form-control" name="email" id="email" placeholder="Email liên hệ"
+                      data-rule="email" data-msg="Vui lòng nhập email hợp lệ" />
+                    <div class="validation"></div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <input type="text" class="form-control" name="subject" id="subject" placeholder="Tiêu đề cần hỗ trợ"
+                    data-rule="minlen:4" data-msg="Vui lòng nhập tiêu đề" />
+                  <div class="validation"></div>
+                </div>
+                <div class="form-group">
+                  <textarea class="form-control" name="message" rows="5" data-rule="required"
+                    data-msg="Vui lòng viết nội dung cho chúng tôi"
+                    placeholder="Nhập nội dung (Ví dụ: Tôi muốn tư vấn triển khai cho chuỗi 3 nhà hàng...)"></textarea>
+                  <div class="validation"></div>
+                </div>
+                <div class="text-center"><button type="submit" title="Gửi Yêu Cầu Tư Vấn">Gửi Yêu Cầu Tư Vấn</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section><!-- #contact -->
+
+  </main>
+
+  <a href="#" class="back-to-top"><i class="fa fa-chevron-up"></i></a>
+
+  <!-- JavaScript Libraries -->
+  <script src="{% static 'lib/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'lib/jquery/jquery-migrate.min.js' %}"></script>
+  <script src="{% static 'lib/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+  <script src="{% static 'lib/easing/easing.min.js' %}"></script>
+  <script src="{% static 'lib/aos/aos.js' %}"></script>
+  <script src="{% static 'lib/superfish/hoverIntent.js' %}"></script>
+  <script src="{% static 'lib/superfish/superfish.min.js' %}"></script>
+  <script src="{% static 'lib/magnific-popup/magnific-popup.min.js' %}"></script>
+
+  <!-- Contact Form JavaScript File -->
+  <script src="{% static 'contactform/contactform.js' %}"></script>
+
+  <!-- Template Main Javascript File -->
+  <script src="{% static 'js/main.js' %}"></script>
+
+</body>
+
+</html>

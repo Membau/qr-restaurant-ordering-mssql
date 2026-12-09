@@ -1,0 +1,1901 @@
+{% load currency %}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Gọi món — {% if table %}{{ table.name }} | {% endif %}{{ request.tenant.name|default:"MemBau" }}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'system-ui', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ECFDF5',
+                            100: '#D1FAE5',
+                            200: '#A7F3D0',
+                            400: '#34D399',
+                            500: '#10B981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064E3B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+            margin: 0;
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .cat-tab {
+            background-color: #FFFFFF;
+            color: #475569;
+            border-color: #E2E8F0;
+        }
+        .cat-tab:hover {
+            background-color: #F1F5F9;
+            color: #0F172A;
+        }
+        .cat-tab.active-tab {
+            background-color: #059669;
+            color: #FFFFFF;
+            border-color: #059669;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+        }
+
+        .ordered-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: inherit;
+            z-index: 10;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased overflow-x-hidden">
+
+<!-- Safe Initial State Payloads -->
+<script id="initial-cart-data" type="application/json">{{ cart_json|default:"{}"|safe }}</script>
+<script id="ordered-ids-data" type="application/json">[{% for oid in ordered_product_ids %}"{{ oid }}"{% if not forloop.last %},{% endif %}{% endfor %}]</script>
+<script id="products-options-data" type="application/json">{{ products_options_json|default:"{}"|safe }}</script>
+
+{% if table and not table.is_active %}
+<main class="max-w-md mx-auto min-h-screen flex flex-col items-center justify-center px-5 py-12 text-center">
+    <div class="w-full bg-white rounded-3xl border border-slate-200/80 shadow-sm p-8">
+        <div class="w-16 h-16 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center mx-auto mb-5">
+            <svg class="w-8 h-8 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+        </div>
+        <h1 class="font-display text-2xl font-extrabold text-slate-900 tracking-tight mb-2">Bàn Chưa Mở</h1>
+        <p class="text-slate-600 text-sm leading-relaxed mb-6">
+            Bàn <span class="font-semibold text-slate-900">{{ table.name }}</span> hiện chưa sẵn sàng phục vụ.<br>
+            Vui lòng liên hệ nhân viên để mở bàn nhé.
+        </p>
+        <button type="button" onclick="callStaff()"
+                class="w-full min-h-[44px] px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition cursor-pointer inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
+            Gọi nhân viên hỗ trợ
+        </button>
+    </div>
+</main>
+{% else %}
+
+<!-- Main App Container -->
+<div class="max-w-md md:max-w-2xl mx-auto min-h-screen flex flex-col bg-slate-50 relative">
+
+    <!-- Sticky Header -->
+    <header id="sticky-top-header" class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-brand-600 flex items-center justify-center font-display font-extrabold text-lg text-white shadow-sm flex-shrink-0">
+                {{ request.tenant.name|default:"MB"|slice:":1"|upper }}
+            </div>
+            <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                    <p class="font-display font-bold text-slate-900 text-base truncate">{{ request.tenant.name|default:"MemBau" }}</p>
+                    {% if table %}
+                    <span class="flex-shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200/80">
+                        Bàn {{ table.name }}
+                    </span>
+                    {% endif %}
+                </div>
+                <p class="text-xs font-medium text-brand-700 mt-0.5 flex items-center gap-1.5">
+                    <span class="w-2 h-2 bg-brand-500 rounded-full animate-pulse" aria-hidden="true"></span>
+                    <span>Đang phục vụ</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2 flex-shrink-0">
+            <button type="button" onclick="openBill()" aria-label="Xem hóa đơn món đã gọi"
+                    class="min-w-[44px] min-h-[44px] px-2.5 flex items-center justify-center bg-slate-100 hover:bg-slate-200/80 active:scale-95 border border-slate-200/80 rounded-xl transition cursor-pointer relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                <svg class="w-5 h-5 text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                {% if active_orders %}
+                <span id="header-bill-badge" class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 bg-brand-600 text-white text-[11px] font-bold rounded-full flex items-center justify-center border-2 border-white">
+                    {{ active_orders|length }}
+                </span>
+                {% endif %}
+            </button>
+
+            <button type="button" onclick="callStaff()"
+                    class="min-h-[44px] px-3.5 flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200/90 text-amber-800 text-xs font-bold rounded-xl transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">
+                <svg class="w-4 h-4 text-amber-600 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+                <span>Gọi NV</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Loyalty Membership Bar -->
+    <section class="px-4 pt-3.5 pb-1" aria-label="Thông tin hội viên">
+        {% if request.user.is_authenticated %}
+        <div class="bg-white rounded-2xl border border-brand-200 shadow-sm px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center flex-shrink-0 border border-brand-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs text-slate-500 truncate">
+                        Hội viên <span class="font-semibold text-slate-900">{{ request.user.phone_number }}</span>
+                    </p>
+                    <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                        <span id="loyalty-tier-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold
+                            {% if membership.tier == 'BLACK' %}bg-slate-900 text-white
+                            {% elif membership.tier == 'DIAMOND' %}bg-sky-50 text-sky-700 border border-sky-200
+                            {% elif membership.tier == 'GOLD' %}bg-amber-50 text-amber-700 border border-amber-200
+                            {% elif membership.tier == 'SILVER' %}bg-slate-100 text-slate-700 border border-slate-200
+                            {% else %}bg-brand-50 text-brand-700 border border-brand-200{% endif %}">
+                            Hạng {{ membership.tier_label }}
+                        </span>
+                        <span id="loyalty-points-text" class="text-xs font-bold text-slate-800">{{ membership.points }} điểm</span>
+                        <span id="loyalty-discount-badge" class="{% if membership.discount_percent <= 0 %}hidden {% endif %}inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-brand-600 text-white">
+                            Giảm {{ membership.discount_percent }}%
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <button type="button" onclick="qrCustomerLogout()"
+                    class="min-h-[44px] px-3.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition cursor-pointer flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                Đăng xuất
+            </button>
+        </div>
+        {% else %}
+        <div class="bg-brand-50/90 rounded-2xl border border-brand-200/80 px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-white text-brand-600 flex items-center justify-center flex-shrink-0 shadow-xs border border-brand-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-bold text-slate-900 truncate">Tích điểm thành viên (1.000₫ = 1 điểm)</p>
+                    <p class="text-[11px] text-slate-600 truncate">Bạc 2% · Vàng 5% · Kim Cương 7% · Đen 10%</p>
+                </div>
+            </div>
+            <button type="button" onclick="openLoyaltyModal()"
+                    class="min-h-[44px] px-4 text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 active:scale-95 rounded-xl transition cursor-pointer flex-shrink-0 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                Đăng nhập
+            </button>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Realtime Search Bar -->
+    <div class="px-4 pt-3 pb-1">
+        <div class="relative flex items-center bg-white rounded-2xl border border-slate-200 shadow-xs focus-within:ring-2 focus-within:ring-brand-500 focus-within:border-brand-500 transition">
+            <svg class="w-5 h-5 text-slate-400 ml-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+            <input id="menu-search-input" type="search" autocomplete="off"
+                   placeholder="Tìm tên món, đồ uống..."
+                   aria-label="Tìm kiếm món ăn"
+                   oninput="filterMenuItems(this.value)"
+                   class="w-full min-h-[44px] bg-transparent pl-3 pr-2 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none">
+            <button type="button" id="menu-search-clear" onclick="clearMenuSearch()" aria-label="Xóa từ khóa tìm kiếm"
+                    class="hidden min-w-[44px] min-h-[44px] flex items-center justify-center text-slate-400 hover:text-slate-700 transition cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Sticky Category Navigation -->
+    {% if categories %}
+    <nav id="category-tabs-bar" aria-label="Danh mục món"
+         class="sticky top-[68px] z-20 bg-slate-50/95 backdrop-blur-md border-b border-slate-200/70 px-4 py-2.5 mt-2">
+        <div class="flex gap-2 overflow-x-auto hide-scrollbar snap-x">
+            {% for cat in categories %}
+            <button type="button"
+                    class="cat-tab snap-start flex-shrink-0 min-h-[40px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                    data-cat-id="{{ cat.id }}"
+                    onclick="scrollToCategory('{{ cat.id }}')">
+                {{ cat.name }}
+            </button>
+            {% endfor %}
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Main Menu Content -->
+    <main class="flex-1 px-4 pt-4 pb-36 space-y-8">
+
+        <!-- Best Seller Horizontal Showcase -->
+        {% if recommended_products %}
+        <section id="best-seller-section" aria-labelledby="best-seller-heading">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                        </svg>
+                    </span>
+                    <h2 id="best-seller-heading" class="font-display text-lg font-extrabold text-slate-900 tracking-tight">Món nổi bật</h2>
+                </div>
+                <span class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 rounded-full">
+                    {{ recommended_products|length }} món
+                </span>
+            </div>
+
+            <div class="flex gap-3.5 overflow-x-auto hide-scrollbar snap-x pb-2">
+                {% for product in recommended_products %}
+                {% with pid=product.id|stringformat:"s" %}
+                <article onclick="openDishDetail('{{ pid }}')"
+                         class="snap-start flex-shrink-0 w-44 sm:w-48 bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:border-brand-300 transition cursor-pointer flex flex-col overflow-hidden relative"
+                         data-product-id="{{ pid }}"
+                         data-name="{{ product.name }}"
+                         data-description="{{ product.description }}"
+                         data-price="{{ product.base_price }}"
+                         data-image="{% if product.image %}{{ product.image.url }}{% endif %}"
+                         data-recommended="true">
+                    <div class="relative w-full h-32 bg-slate-100 overflow-hidden">
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy"
+                             class="w-full h-full object-cover">
+                        {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-slate-400">
+                            <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        {% endif %}
+                        <span class="absolute top-2 left-2 inline-flex items-center gap-1 bg-amber-50/95 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-xs">
+                            <svg class="w-3 h-3 text-amber-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                            </svg>
+                            Nổi bật
+                        </span>
+                        <div class="ordered-overlay hidden">
+                            <span class="text-white text-xs font-bold bg-brand-600 px-2.5 py-1 rounded-full shadow">Đã đặt</span>
+                        </div>
+                        {% if not product.is_available %}
+                        <div class="absolute inset-0 bg-slate-900/55 flex items-center justify-center z-20">
+                            <span class="text-white text-xs font-bold bg-red-600 px-2.5 py-1 rounded-full shadow">Hết món</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="p-3 flex-1 flex flex-col justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-sm leading-snug line-clamp-2">{{ product.name }}</h3>
+                            <p class="text-brand-700 font-extrabold text-sm mt-1">{{ product.base_price|currency }} ₫</p>
+                        </div>
+                        <div onclick="event.stopPropagation()">
+                            <button type="button" onclick="addToCart('{{ pid }}')" aria-label="Thêm {{ product.name }} vào giỏ"
+                                    class="btn-add w-full min-h-[44px] rounded-xl bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-brand-200 flex items-center justify-center gap-1.5 text-xs font-bold transition active:scale-95 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span>Thêm món</span>
+                            </button>
+
+                            <div class="qty-ctrl hidden w-full flex items-center justify-between bg-slate-100 rounded-xl border border-slate-200 p-0.5">
+                                <button type="button" onclick="setQty('{{ pid }}', (cart['{{ pid }}'] || 0) - 1)" aria-label="Giảm số lượng {{ product.name }}"
+                                        class="w-10 h-10 flex items-center justify-center rounded-lg text-slate-700 hover:bg-white transition active:scale-95 cursor-pointer font-bold">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+                                </button>
+                                <span class="qty-display font-bold text-slate-900 text-sm">0</span>
+                                <button type="button" onclick="addToCart('{{ pid }}')" aria-label="Tăng số lượng {{ product.name }}"
+                                        class="w-10 h-10 flex items-center justify-center rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition active:scale-95 cursor-pointer font-bold">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+                {% endwith %}
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Search Empty State (hidden by default) -->
+        <div id="search-empty-state" class="hidden text-center py-16 bg-white rounded-3xl border border-slate-200/80 shadow-xs px-6">
+            <div class="w-14 h-14 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-3 text-slate-400">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+            <p class="font-display font-bold text-slate-900 text-base">Không tìm thấy món phù hợp</p>
+            <p class="text-sm text-slate-500 mt-1 mb-4">Thử tìm bằng từ khóa khác hoặc xem toàn bộ thực đơn.</p>
+            <button type="button" onclick="clearMenuSearch()"
+                    class="min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition cursor-pointer">
+                Xóa tìm kiếm
+            </button>
+        </div>
+
+        <!-- Category Menu Sections -->
+        {% regroup products by category as products_by_cat %}
+        {% for group in products_by_cat %}
+        <section id="cat-{{ group.grouper.id|default:'other' }}"
+                 data-cat-id="{{ group.grouper.id|default:'other' }}"
+                 class="menu-cat-section scroll-mt-36">
+            <div class="flex items-center justify-between gap-3 mb-3.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <h2 class="font-display text-lg font-extrabold text-slate-900 tracking-tight truncate">
+                        {{ group.grouper.name|default:"Món khác" }}
+                    </h2>
+                    <span class="cat-count-badge flex-shrink-0 text-xs font-semibold text-slate-500 bg-slate-200/70 px-2.5 py-0.5 rounded-full">
+                        {{ group.list|length }} món
+                    </span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {% for product in group.list %}
+                {% with pid=product.id|stringformat:"s" %}
+                <article onclick="openDishDetail('{{ pid }}')"
+                         class="menu-product-card bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm hover:border-brand-300 transition flex gap-3.5 relative cursor-pointer"
+                         data-product-id="{{ pid }}"
+                         data-name="{{ product.name }}"
+                         data-description="{{ product.description }}"
+                         data-price="{{ product.base_price }}"
+                         data-image="{% if product.image %}{{ product.image.url }}{% endif %}"
+                         data-recommended="{% if product.is_recommended %}true{% else %}false{% endif %}">
+
+                    <!-- Dish Thumbnail -->
+                    <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 rounded-xl overflow-hidden bg-slate-100">
+                        {% if product.image %}
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy"
+                             class="w-full h-full object-cover">
+                        {% else %}
+                        <div class="w-full h-full flex items-center justify-center text-slate-400">
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        {% endif %}
+
+                        {% if product.is_recommended %}
+                        <span class="absolute top-1.5 left-1.5 inline-flex items-center gap-0.5 bg-amber-50/95 text-amber-800 border border-amber-200 text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                            <svg class="w-2.5 h-2.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                            </svg>
+                            Best
+                        </span>
+                        {% endif %}
+
+                        <div class="ordered-overlay hidden">
+                            <span class="text-white text-xs font-bold bg-brand-600 px-2.5 py-1 rounded-full shadow">Đã đặt</span>
+                        </div>
+                        {% if not product.is_available %}
+                        <div class="absolute inset-0 bg-slate-900/55 flex items-center justify-center z-20">
+                            <span class="text-white text-xs font-bold bg-red-600 px-2.5 py-1 rounded-full shadow">Hết món</span>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Dish Details & Quick Controls -->
+                    <div class="flex-1 flex flex-col justify-between min-w-0">
+                        <div>
+                            <h3 class="font-bold text-slate-900 text-[15px] leading-snug line-clamp-2">{{ product.name }}</h3>
+                            {% if product.description %}
+                            <p class="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">{{ product.description }}</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex items-center justify-between gap-2 mt-2.5" onclick="event.stopPropagation()">
+                            <p class="text-brand-700 font-extrabold text-base whitespace-nowrap">{{ product.base_price|currency }} ₫</p>
+
+                            {% if product.is_available %}
+                            <button type="button" onclick="addToCart('{{ pid }}')" aria-label="Thêm {{ product.name }} vào giỏ"
+                                    class="btn-add min-w-[44px] min-h-[44px] rounded-xl bg-brand-50 hover:bg-brand-600 text-brand-700 hover:text-white border border-brand-200 flex items-center justify-center transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                                </svg>
+                            </button>
+
+                            <div class="qty-ctrl hidden flex items-center gap-1 bg-slate-100 rounded-xl p-0.5 border border-slate-200">
+                                <button type="button" onclick="setQty('{{ pid }}', (cart['{{ pid }}'] || 0) - 1)" aria-label="Giảm số lượng {{ product.name }}"
+                                        class="w-10 h-11 flex items-center justify-center rounded-lg text-slate-700 hover:bg-white transition active:scale-95 cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+                                </button>
+                                <span class="qty-display w-5 text-center font-bold text-slate-900 text-sm">0</span>
+                                <button type="button" onclick="addToCart('{{ pid }}')" aria-label="Tăng số lượng {{ product.name }}"
+                                        class="w-10 h-11 flex items-center justify-center rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition active:scale-95 cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                                </button>
+                            </div>
+                            {% else %}
+                            <span class="px-3 py-2 rounded-xl bg-slate-100 text-slate-500 border border-slate-200 text-xs font-bold">Hết món</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </article>
+                {% endwith %}
+                {% endfor %}
+            </div>
+        </section>
+        {% empty %}
+        <div class="text-center py-20 text-slate-500 bg-white rounded-3xl border border-slate-200/80 shadow-xs px-6">
+            <div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4 text-slate-400">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+            </div>
+            <p class="font-display font-bold text-slate-900 text-lg">Thực đơn đang cập nhật</p>
+            <p class="text-sm text-slate-500 mt-1">Vui lòng gọi nhân viên để được hỗ trợ</p>
+        </div>
+        {% endfor %}
+
+    </main>
+
+    <!-- Smart Floating Bottom Bar -->
+    <div class="fixed bottom-0 left-1/2 -translate-x-1/2 z-30 w-full max-w-md md:max-w-2xl px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pointer-events-none">
+        <!-- Cart CTA (shown when cart count > 0) -->
+        <button type="button" id="cart-btn" onclick="openCart()"
+                class="hidden pointer-events-auto w-full min-h-[56px] bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold py-3.5 px-5 rounded-2xl shadow-[0_10px_28px_rgba(5,150,105,0.35)] flex items-center justify-between transition duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2">
+            <div class="flex items-center gap-3">
+                <span class="cart-badge bg-white text-brand-700 text-xs font-extrabold px-2.5 py-1 rounded-full min-w-[28px] text-center">0</span>
+                <span class="text-base font-bold">Xem giỏ hàng</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="floating-cart-total" class="text-base font-extrabold">0 ₫</span>
+                <svg class="w-5 h-5 text-white/90" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                </svg>
+            </div>
+        </button>
+
+        <!-- Active Bill CTA (shown when cart is empty AND active_orders exist) -->
+        {% if active_orders %}
+        <div id="active-bill-bar"
+             class="pointer-events-auto w-full bg-white/95 backdrop-blur-md border border-brand-200 rounded-2xl shadow-[0_8px_24px_rgba(15,23,42,0.1)] px-4 py-2.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-xs text-slate-500 font-medium">Đã gọi {{ active_orders|length }} lượt món</p>
+                <p class="text-base font-extrabold text-slate-900 truncate">{{ total_bill|currency }} ₫</p>
+            </div>
+            <button type="button" onclick="openBill()"
+                    class="min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition active:scale-95 cursor-pointer flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                Thanh toán
+            </button>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<!-- Dish Detail Bottom Sheet -->
+<div id="dish-detail-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-250" onclick="closeDishDetail()"></div>
+<div id="dish-detail-sheet" role="dialog" aria-modal="true" aria-labelledby="dish-detail-title"
+     class="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 translate-y-full transition-transform duration-300 ease-out max-h-[88vh] flex flex-col max-w-xl mx-auto">
+    <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mt-3 mb-1 flex-shrink-0"></div>
+
+    <div class="px-5 pt-2 pb-3 flex items-center justify-between flex-shrink-0 border-b border-slate-100">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Chi tiết món ăn</span>
+        <button type="button" onclick="closeDishDetail()" aria-label="Đóng chi tiết món"
+                class="min-w-[44px] min-h-[44px] -mr-2 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-900 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div class="w-full aspect-[16/10] rounded-2xl overflow-hidden bg-slate-100 relative border border-slate-200/60">
+            <img id="dish-detail-img" src="" alt="" class="w-full h-full object-cover hidden">
+            <div id="dish-detail-img-placeholder" class="w-full h-full flex items-center justify-center text-slate-400">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                </svg>
+            </div>
+        </div>
+
+        <div id="dish-detail-badges" class="flex flex-wrap items-center gap-2"></div>
+
+        <div>
+            <h3 id="dish-detail-title" class="font-display text-xl font-extrabold text-slate-900 leading-snug"></h3>
+            <p id="dish-detail-price" class="text-lg font-extrabold text-brand-700 mt-1"></p>
+            <p id="dish-detail-desc" class="text-sm text-slate-600 mt-2.5 leading-relaxed"></p>
+        </div>
+
+        <div id="dish-detail-opt-error" class="hidden text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2"></div>
+        <div id="dish-detail-options" class="space-y-4"></div>
+    </div>
+
+    <div class="px-5 pt-3.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-slate-50/70 flex items-center gap-3 flex-shrink-0">
+        <div class="flex items-center gap-1 bg-white rounded-xl p-1 border border-slate-200">
+            <button type="button" onclick="adjustDetailQty(-1)" aria-label="Giảm số lượng"
+                    class="w-11 h-11 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-700 transition active:scale-95 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+            </button>
+            <span id="dish-detail-qty" class="w-8 text-center font-extrabold text-slate-900 text-base">1</span>
+            <button type="button" onclick="adjustDetailQty(1)" aria-label="Tăng số lượng"
+                    class="w-11 h-11 flex items-center justify-center rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition active:scale-95 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            </button>
+        </div>
+        <button type="button" id="dish-detail-confirm-btn" onclick="confirmDishDetail()"
+                class="flex-1 min-h-[52px] px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm sm:text-base shadow-md transition active:scale-95 cursor-pointer">
+            Thêm vào giỏ
+        </button>
+    </div>
+</div>
+
+<!-- Cart Drawer -->
+<div id="cart-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-250" onclick="closeCart()"></div>
+<div id="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title"
+     class="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 translate-y-full transition-transform duration-300 ease-out max-h-[85vh] flex flex-col max-w-xl mx-auto">
+    <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mt-3 mb-1 flex-shrink-0"></div>
+
+    <div class="px-5 pt-2 pb-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+        <h2 id="cart-drawer-title" class="font-display text-xl font-extrabold text-slate-900 flex items-center gap-2">
+            Giỏ hàng
+            <span class="bg-brand-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full cart-badge hidden">0</span>
+        </h2>
+        <button type="button" onclick="closeCart()" aria-label="Đóng giỏ hàng"
+                class="min-w-[44px] min-h-[44px] -mr-2 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-900 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="cart-items-list" class="flex-1 overflow-y-auto px-5 py-2 hide-scrollbar"></div>
+
+    <div class="px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-slate-100 flex-shrink-0 bg-slate-50/80 space-y-3">
+        <!-- Promotion / Coupon Code Input -->
+        <div class="space-y-2">
+            <div class="flex gap-2">
+                <input type="text" id="promo-code-input" value="{{ applied_promotion_code|default:'' }}"
+                       placeholder="Nhập mã khuyến mãi..."
+                       aria-label="Mã khuyến mãi"
+                       class="flex-1 min-h-[42px] px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm uppercase font-semibold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <button type="button" id="promo-apply-btn" onclick="applyPromotionCode()"
+                        class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer flex-shrink-0">
+                    Áp dụng
+                </button>
+                <button type="button" id="promo-clear-btn" onclick="clearPromotionCode()"
+                        class="hidden min-h-[42px] px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition cursor-pointer flex-shrink-0">
+                    Bỏ mã
+                </button>
+            </div>
+            {% if available_promotions %}
+            <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-0.5">
+                {% for promo in available_promotions %}
+                <button type="button" onclick="selectPromoChip('{{ promo.code }}')"
+                        class="flex-shrink-0 px-2.5 py-1 rounded-lg bg-brand-50 hover:bg-brand-100 border border-brand-200 text-[11px] font-bold text-brand-700 transition cursor-pointer">
+                    {{ promo.code }} · {{ promo.name }}
+                </button>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div id="promo-feedback" class="hidden text-xs rounded-xl px-3 py-2 font-medium"></div>
+        </div>
+
+        <div class="space-y-1">
+            <div id="cart-discount-row" class="hidden flex justify-between items-center text-xs text-brand-700 font-semibold">
+                <span>Giảm giá khuyến mãi</span>
+                <span id="cart-discount-amount">-0 ₫</span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-slate-500 font-semibold text-xs uppercase tracking-wider">Tổng cộng tạm tính</span>
+                <span id="cart-total" class="font-display text-2xl font-extrabold text-brand-700">0 ₫</span>
+            </div>
+        </div>
+        <button type="button" id="submit-order-btn" onclick="submitOrder()"
+                class="w-full min-h-[52px] bg-brand-600 hover:bg-brand-700 text-white font-bold py-3.5 rounded-2xl transition shadow-md active:scale-[0.99] text-base flex items-center justify-center gap-2 cursor-pointer">
+            <span>Gửi Order tới Bếp</span>
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+            </svg>
+        </button>
+        {% if active_orders %}
+        <button type="button" id="cart-open-bill-btn" onclick="openBillFromCart()"
+                class="w-full min-h-[44px] py-2.5 rounded-xl font-bold text-sm text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 transition cursor-pointer">
+            Xem hóa đơn &amp; Thanh toán ({{ total_bill|currency }} ₫)
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Bill & Checkout Drawer -->
+<div id="bill-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden opacity-0 transition-opacity duration-250" onclick="closeBill()"></div>
+<div id="bill-drawer" role="dialog" aria-modal="true" aria-labelledby="bill-drawer-title"
+     class="fixed bottom-0 left-0 right-0 z-50 bg-white rounded-t-3xl shadow-2xl border-t border-slate-200 translate-y-full transition-transform duration-300 ease-out max-h-[88vh] flex flex-col max-w-xl mx-auto">
+    <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mt-3 mb-1 flex-shrink-0"></div>
+
+    <div class="px-5 pt-2 pb-3.5 border-b border-slate-100 flex items-center justify-between flex-shrink-0">
+        <div>
+            <h2 id="bill-drawer-title" class="font-display text-xl font-extrabold text-slate-900">Món đã gọi &amp; Hóa đơn</h2>
+            <p id="bill-orders-count" class="text-xs font-semibold text-brand-700 mt-0.5">{{ active_orders|length }} lượt gọi món</p>
+        </div>
+        <button type="button" onclick="closeBill()" aria-label="Đóng hóa đơn"
+                class="min-w-[44px] min-h-[44px] -mr-2 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-900 transition cursor-pointer">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="bill-orders-list" class="flex-1 overflow-y-auto px-5 py-4 hide-scrollbar space-y-4">
+        {% if active_orders %}
+            {% for order in active_orders %}
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80">
+                <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-200/70">
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white text-slate-700 border border-slate-200">
+                        {{ order.created_at|date:"H:i" }}
+                    </span>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full
+                        {% if order.status == 'PENDING' %}bg-amber-50 text-amber-700 border border-amber-200
+                        {% elif order.status == 'CONFIRMED' %}bg-sky-50 text-sky-700 border border-sky-200
+                        {% elif order.status == 'COOKING' %}bg-purple-50 text-purple-700 border border-purple-200
+                        {% elif order.status == 'SERVING' %}bg-brand-50 text-brand-700 border border-brand-200
+                        {% elif order.status == 'COMPLETED' %}bg-brand-100 text-brand-900 border border-brand-200
+                        {% else %}bg-slate-100 text-slate-600 border border-slate-200{% endif %}">
+                        {{ order.get_status_display }}
+                    </span>
+                </div>
+                <div class="space-y-2.5">
+                    {% for item in order.items.all %}
+                    <div class="flex justify-between items-center text-sm gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-800 flex-shrink-0">{{ item.quantity }}</span>
+                            <div class="min-w-0">
+                                <span class="text-slate-800 font-medium block truncate">{{ item.product.name }}</span>
+                                {% if item.notes %}
+                                <span class="text-[11px] text-slate-500 block truncate">{{ item.notes }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <span class="text-slate-600 font-semibold whitespace-nowrap">{{ item.price|currency }} ₫</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex justify-between items-center">
+                    <span class="text-xs text-slate-500 uppercase font-semibold">Thành tiền</span>
+                    <span class="text-sm font-extrabold text-slate-900">{{ order.final_amount|currency }} ₫</span>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="flex flex-col items-center justify-center py-12 text-slate-400">
+                <svg class="w-14 h-14 mb-3 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <p class="text-sm font-semibold text-slate-600">Bạn chưa gọi món nào</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="px-5 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-slate-100 flex-shrink-0 bg-slate-50/80">
+        <div class="flex justify-between items-center mb-3.5">
+            <span class="text-slate-500 font-semibold text-xs uppercase tracking-wider">Tổng hóa đơn tạm tính</span>
+            <span id="bill-total-amount" class="font-display text-2xl font-extrabold text-brand-700">{{ total_bill|currency }} ₫</span>
+        </div>
+        <div id="bill-checkout-section">
+        {% if active_orders %}
+        <div class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+                <label class="cursor-pointer">
+                    <input type="radio" name="checkout_payment_method" value="CASH" checked class="peer sr-only">
+                    <div class="min-h-[44px] flex items-center justify-center text-center py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition">
+                        Tiền mặt tại quầy
+                    </div>
+                </label>
+                <label class="cursor-pointer">
+                    <input type="radio" name="checkout_payment_method" value="TRANSFER" class="peer sr-only">
+                    <div class="min-h-[44px] flex items-center justify-center text-center py-2.5 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-700 transition">
+                        Chuyển khoản QR
+                    </div>
+                </label>
+            </div>
+            <div id="checkout-feedback" class="hidden text-xs rounded-xl px-3 py-2.5"></div>
+            <button type="button" id="checkout-submit-btn" onclick="submitCheckout()"
+                    class="w-full min-h-[50px] py-3.5 rounded-2xl font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-md active:scale-[0.99] transition cursor-pointer">
+                Xác nhận thanh toán
+            </button>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-500">* Vui lòng gọi món trước khi gửi yêu cầu thanh toán.</p>
+        {% endif %}
+        </div>
+    </div>
+</div>
+
+{% endif %}
+
+<!-- Reorder Confirm Modal -->
+<div id="confirm-modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[60] hidden opacity-0 transition-opacity duration-200" onclick="closeConfirmModal()"></div>
+<div id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title"
+     class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[61] w-[90%] max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 scale-95 opacity-0 hidden transition-all duration-200">
+    <div class="w-14 h-14 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+    </div>
+    <h3 id="confirm-modal-title" class="font-display text-lg font-extrabold text-center text-slate-900 mb-1.5">Món này đã được gọi</h3>
+    <p class="text-slate-600 text-center text-sm mb-6 leading-relaxed">Món này đã có trong danh sách bếp đang chuẩn bị. Bạn muốn gọi thêm phần mới chứ?</p>
+    <div class="flex gap-2.5">
+        <button type="button" onclick="closeConfirmModal()"
+                class="flex-1 min-h-[44px] py-3 rounded-xl font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition active:scale-95 cursor-pointer">
+            Hủy
+        </button>
+        <button type="button" id="confirm-modal-btn"
+                class="flex-1 min-h-[44px] py-3 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-700 shadow-sm transition active:scale-95 cursor-pointer">
+            Gọi thêm
+        </button>
+    </div>
+</div>
+
+<!-- Loyalty Auth / Guest Modal -->
+<div id="loyalty-modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[70] {% if not show_loyalty_prompt %}hidden{% endif %}" onclick="continueAsGuest()"></div>
+<div id="loyalty-modal" role="dialog" aria-modal="true" aria-labelledby="loyalty-modal-title"
+     class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[71] w-[92%] max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 {% if not show_loyalty_prompt %}hidden{% endif %}">
+    <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 border border-brand-100 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+        </svg>
+    </div>
+    <h3 id="loyalty-modal-title" class="font-display text-xl font-extrabold text-slate-900 text-center mb-1">Tích điểm thành viên</h3>
+    <p class="text-xs text-slate-500 text-center mb-4">1.000₫ = 1 điểm · Giảm tới 10% tổng hóa đơn</p>
+
+    <div class="flex gap-1.5 mb-4 bg-slate-100 p-1 rounded-xl">
+        <button type="button" id="tab-login-btn" onclick="switchLoyaltyTab('login')"
+                class="flex-1 min-h-[40px] py-2 text-xs font-bold rounded-lg bg-brand-600 text-white shadow-xs transition cursor-pointer">
+            Đăng nhập
+        </button>
+        <button type="button" id="tab-register-btn" onclick="switchLoyaltyTab('register')"
+                class="flex-1 min-h-[40px] py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">
+            Đăng ký nhanh
+        </button>
+    </div>
+
+    <div id="loyalty-error" class="hidden text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mb-3"></div>
+
+    <form id="loyalty-auth-form" onsubmit="submitLoyaltyAuth(event)" class="space-y-3">
+        <input type="tel" id="loyalty-phone" required placeholder="Số điện thoại" aria-label="Số điện thoại"
+               class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
+        <input type="password" id="loyalty-password" required placeholder="Mật khẩu" aria-label="Mật khẩu"
+               class="w-full min-h-[44px] bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
+        <button type="submit" id="loyalty-submit-btn"
+                class="w-full min-h-[46px] py-3 rounded-xl font-bold text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition cursor-pointer">
+            Đăng nhập tích điểm
+        </button>
+    </form>
+
+    <button type="button" onclick="continueAsGuest()"
+            class="w-full min-h-[44px] mt-2.5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+        Tiếp tục với tư cách Khách (Guest)
+    </button>
+</div>
+
+<!-- Payment Confirmed Success Modal -->
+<div id="payment-success-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[75] hidden opacity-0 transition-opacity duration-200" onclick="closePaymentSuccessModal()"></div>
+<div id="payment-success-modal" role="dialog" aria-modal="true" aria-labelledby="payment-success-title"
+     class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[76] w-[92%] max-w-sm bg-white rounded-3xl p-6 shadow-2xl border border-slate-100 scale-95 opacity-0 hidden transition-all duration-200 text-center">
+    <div class="w-16 h-16 bg-brand-50 border border-brand-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
+        <svg class="w-9 h-9 text-brand-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+    </div>
+    <h3 id="payment-success-title" class="font-display text-xl font-extrabold text-slate-900 mb-1.5">Thanh toán thành công!</h3>
+    <p class="text-slate-600 text-sm leading-relaxed mb-4">
+        Nhân viên đã xác nhận thanh toán{% if table %} cho <span class="font-semibold text-slate-900">Bàn {{ table.name }}</span>{% endif %}. Hóa đơn đã được làm mới, bạn có thể gọi thêm món mới bất cứ lúc nào.
+    </p>
+    <div id="payment-success-loyalty" class="hidden mb-5 bg-brand-50 border border-brand-200 rounded-2xl px-4 py-3 text-left">
+        <p id="payment-success-earned" class="text-sm font-extrabold text-brand-700"></p>
+        <p id="payment-success-total" class="text-xs font-semibold text-slate-700 mt-0.5"></p>
+    </div>
+    <button type="button" onclick="closePaymentSuccessModal()"
+            class="w-full min-h-[46px] py-3 rounded-xl font-bold text-sm text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition active:scale-95 cursor-pointer">
+        Hoàn tất
+    </button>
+</div>
+
+<script>
+const TABLE_ID = "{{ table_id|default:'' }}";
+const CSRF_TOKEN = "{{ csrf_token }}";
+const IS_AUTHENTICATED = {% if request.user.is_authenticated %}true{% else %}false{% endif %};
+let lastPaidAt = "{{ table.last_paid_at.isoformat|default:'' }}";
+let hasActiveOrders = {% if active_orders %}true{% else %}false{% endif %};
+let waitingForPayment = false;
+let currentPoints = {{ membership.points|default:0 }};
+
+let cart = {};
+try {
+    cart = JSON.parse(document.getElementById('initial-cart-data').textContent || '{}');
+} catch (e) {
+    cart = {};
+}
+
+let orderedIds = new Set();
+try {
+    const rawOrdered = JSON.parse(document.getElementById('ordered-ids-data').textContent || '[]');
+    orderedIds = new Set(rawOrdered.map(String));
+} catch (e) {
+    orderedIds = new Set();
+}
+
+let PRODUCTS_OPTIONS = {};
+const VARIANTS_BY_ID = {};
+try {
+    PRODUCTS_OPTIONS = JSON.parse(document.getElementById('products-options-data').textContent || '{}');
+    for (const opts of Object.values(PRODUCTS_OPTIONS)) {
+        for (const opt of opts) {
+            for (const v of opt.variants || []) {
+                VARIANTS_BY_ID[v.id] = { ...v, optionName: opt.name };
+            }
+        }
+    }
+} catch (e) {
+    PRODUCTS_OPTIONS = {};
+}
+
+function parseCartKey(cartKey) {
+    if (cartKey.includes('__')) {
+        const [productId, varPart] = cartKey.split('__', 2);
+        const variantIds = varPart ? varPart.split(',').filter(Boolean) : [];
+        return { productId, variantIds };
+    }
+    return { productId: cartKey, variantIds: [] };
+}
+
+function getCartLineDetails(cartKey) {
+    const { productId, variantIds } = parseCartKey(cartKey);
+    const product = PRODUCTS_MAP[productId];
+    if (!product) return null;
+    let extra = 0;
+    const labels = [];
+    for (const vid of variantIds) {
+        const v = VARIANTS_BY_ID[vid];
+        if (v) {
+            extra += Number(v.price_adjustment || 0);
+            labels.push(`${v.optionName}: ${v.name}`);
+        }
+    }
+    return {
+        cartKey,
+        productId,
+        variantIds,
+        name: product.name,
+        unitPrice: Math.max(0, product.price + extra),
+        variantSummary: labels.join(', '),
+    };
+}
+
+function getProductTotalQty(productId) {
+    let sum = 0;
+    for (const [key, qty] of Object.entries(cart)) {
+        if (qty > 0 && parseCartKey(key).productId === productId) {
+            sum += qty;
+        }
+    }
+    return sum;
+}
+
+// Deduplicated canonical product lookup (keyed by productId)
+const PRODUCTS_MAP = {};
+function buildProductsMap() {
+    document.querySelectorAll('[data-product-id]').forEach(el => {
+        const id = el.dataset.productId;
+        if (!id || PRODUCTS_MAP[id]) return;
+        PRODUCTS_MAP[id] = {
+            id: id,
+            name: el.dataset.name || '',
+            description: el.dataset.description || '',
+            price: parseFloat(el.dataset.price || 0),
+            image: el.dataset.image || '',
+            recommended: el.dataset.recommended === 'true',
+        };
+    });
+}
+
+function formatVnd(amount) {
+    return Math.round(amount).toLocaleString('vi-VN') + ' ₫';
+}
+
+function getCartCount() {
+    return Object.values(cart).reduce((sum, qty) => sum + qty, 0);
+}
+
+function getCartTotal() {
+    let total = 0;
+    for (const [key, qty] of Object.entries(cart)) {
+        if (qty > 0) {
+            const line = getCartLineDetails(key);
+            if (line) total += line.unitPrice * qty;
+        }
+    }
+    return total;
+}
+
+let pendingCartAction = null;
+
+function openConfirmModal(productId, qty, variantIds = []) {
+    pendingCartAction = { productId, qty, variantIds };
+    const modal = document.getElementById('confirm-modal');
+    const overlay = document.getElementById('confirm-modal-overlay');
+    modal.classList.remove('hidden');
+    overlay.classList.remove('hidden');
+    requestAnimationFrame(() => {
+        modal.classList.remove('scale-95', 'opacity-0');
+        modal.classList.add('scale-100', 'opacity-100');
+        overlay.classList.remove('opacity-0');
+        overlay.classList.add('opacity-100');
+    });
+}
+
+function closeConfirmModal() {
+    pendingCartAction = null;
+    const modal = document.getElementById('confirm-modal');
+    const overlay = document.getElementById('confirm-modal-overlay');
+    modal.classList.remove('scale-100', 'opacity-100');
+    modal.classList.add('scale-95', 'opacity-0');
+    overlay.classList.remove('opacity-100');
+    overlay.classList.add('opacity-0');
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        overlay.classList.add('hidden');
+    }, 200);
+}
+
+async function addToCart(productId, qty = 1, variantIds = null) {
+    const hasOptions = Array.isArray(PRODUCTS_OPTIONS[productId]) && PRODUCTS_OPTIONS[productId].length > 0;
+    if (hasOptions && variantIds === null) {
+        openDishDetail(productId);
+        return;
+    }
+    const cleanVids = Array.isArray(variantIds) ? [...new Set(variantIds.map(String))].sort() : [];
+    const cartKey = cleanVids.length > 0 ? `${productId}__${cleanVids.join(',')}` : productId;
+
+    if (qty > 0 && orderedIds.has(productId) && !cart[cartKey]) {
+        openConfirmModal(productId, qty, cleanVids);
+        return;
+    }
+    await executeAddToCart(productId, qty, cleanVids);
+}
+
+async function executeAddToCart(productId, qty, variantIds = []) {
+    const cleanVids = Array.isArray(variantIds) ? [...new Set(variantIds.map(String))].sort() : [];
+    const cartKey = cleanVids.length > 0 ? `${productId}__${cleanVids.join(',')}` : productId;
+    const nextQty = (cart[cartKey] || 0) + qty;
+    if (nextQty <= 0) {
+        await removeFromCart(cartKey);
+        return;
+    }
+    cart[cartKey] = nextQty;
+    await fetch('/qr/cart/add/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ product_id: productId, variant_ids: cleanVids, cart_key: cartKey, quantity: qty }),
+    });
+    updateUI();
+}
+
+async function adjustCartKeyQty(cartKey, delta) {
+    const nextQty = (cart[cartKey] || 0) + delta;
+    if (nextQty <= 0) {
+        await removeFromCart(cartKey);
+        return;
+    }
+    cart[cartKey] = nextQty;
+    await fetch('/qr/cart/add/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ cart_key: cartKey, quantity: delta }),
+    });
+    updateUI();
+}
+
+async function removeFromCart(cartKey) {
+    delete cart[cartKey];
+    await fetch('/qr/cart/remove/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ cart_key: cartKey, product_id: parseCartKey(cartKey).productId }),
+    });
+    updateUI();
+}
+
+function setQty(productId, qty) {
+    const hasOptions = Array.isArray(PRODUCTS_OPTIONS[productId]) && PRODUCTS_OPTIONS[productId].length > 0;
+    if (hasOptions) {
+        openDishDetail(productId);
+        return;
+    }
+    if (qty <= 0) {
+        removeFromCart(productId);
+        return;
+    }
+    const delta = qty - (cart[productId] || 0);
+    if (delta === 0) return;
+    addToCart(productId, delta, []);
+}
+
+function updateUI() {
+    const count = getCartCount();
+    const total = getCartTotal();
+
+    document.querySelectorAll('.cart-badge').forEach(el => {
+        el.textContent = count;
+        el.classList.toggle('hidden', count === 0);
+    });
+
+    const floatingTotalEl = document.getElementById('floating-cart-total');
+    if (floatingTotalEl) floatingTotalEl.textContent = formatVnd(total);
+
+    const cartBtn = document.getElementById('cart-btn');
+    const activeBillBar = document.getElementById('active-bill-bar');
+    if (cartBtn) {
+        cartBtn.classList.toggle('hidden', count === 0);
+    }
+    if (activeBillBar) {
+        activeBillBar.classList.toggle('hidden', count > 0 || !hasActiveOrders);
+    }
+
+    // Update ALL cards matching productId (both Best Seller strip and Category list)
+    document.querySelectorAll('[data-product-id]').forEach(el => {
+        const id = el.dataset.productId;
+        const hasOptions = Array.isArray(PRODUCTS_OPTIONS[id]) && PRODUCTS_OPTIONS[id].length > 0;
+        const qty = hasOptions ? getProductTotalQty(id) : (cart[id] || 0);
+        const addBtn = el.querySelector('.btn-add');
+        const qtyCtrl = el.querySelector('.qty-ctrl');
+        const qtyDisplay = el.querySelector('.qty-display');
+
+        if (hasOptions) {
+            if (addBtn) addBtn.classList.remove('hidden');
+            if (qtyCtrl) qtyCtrl.classList.add('hidden');
+        } else {
+            if (addBtn) addBtn.classList.toggle('hidden', qty > 0);
+            if (qtyCtrl) qtyCtrl.classList.toggle('hidden', qty === 0);
+            if (qtyDisplay) qtyDisplay.textContent = qty;
+        }
+
+        const isOrdered = orderedIds.has(id);
+        const overlay = el.querySelector('.ordered-overlay');
+        if (overlay) {
+            overlay.classList.toggle('hidden', !isOrdered);
+            overlay.style.display = isOrdered ? 'flex' : 'none';
+        }
+    });
+
+    renderCartDrawer();
+}
+
+function renderCartDrawer() {
+    const list = document.getElementById('cart-items-list');
+    const totalEl = document.getElementById('cart-total');
+    if (!list) return;
+
+    const items = Object.entries(cart)
+        .filter(([key, qty]) => qty > 0)
+        .map(([key, qty]) => {
+            const line = getCartLineDetails(key);
+            return line ? { ...line, qty } : null;
+        })
+        .filter(Boolean);
+
+    const total = getCartTotal();
+
+    if (items.length === 0) {
+        list.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-12 text-slate-400">
+                <svg class="w-14 h-14 mb-3 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                </svg>
+                <p class="text-sm font-semibold text-slate-600">Giỏ hàng đang trống</p>
+            </div>
+        `;
+    } else {
+        list.innerHTML = items.map(item => `
+            <div class="flex items-center justify-between py-3.5 border-b border-slate-100 last:border-0 gap-3">
+                <div class="flex-1 min-w-0">
+                    <p class="font-bold text-slate-900 text-sm truncate">${escapeHtml(item.name)}</p>
+                    ${item.variantSummary ? `<p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${escapeHtml(item.variantSummary)}</p>` : ''}
+                    <p class="text-xs text-brand-700 font-semibold mt-0.5">${formatVnd(item.unitPrice)}</p>
+                </div>
+                <div class="flex items-center gap-1 bg-slate-100 rounded-xl p-0.5 border border-slate-200 flex-shrink-0">
+                    <button type="button" onclick="adjustCartKeyQty('${item.cartKey}', -1)" aria-label="Giảm ${escapeHtml(item.name)}"
+                            class="w-10 h-10 rounded-lg hover:bg-white flex items-center justify-center font-bold text-slate-700 transition active:scale-95 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+                    </button>
+                    <span class="w-6 text-center font-bold text-slate-900 text-sm">${item.qty}</span>
+                    <button type="button" onclick="adjustCartKeyQty('${item.cartKey}', 1)" aria-label="Tăng ${escapeHtml(item.name)}"
+                            class="w-10 h-10 rounded-lg bg-brand-600 hover:bg-brand-700 flex items-center justify-center font-bold text-white transition active:scale-95 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    </button>
+                </div>
+                <p class="font-extrabold text-slate-900 text-sm w-20 text-right flex-shrink-0">${formatVnd(item.unitPrice * item.qty)}</p>
+            </div>
+        `).join('');
+    }
+
+    if (totalEl) {
+        const finalDisplay = Math.max(0, total - appliedPromoDiscount);
+        totalEl.textContent = formatVnd(finalDisplay);
+    }
+    const discRow = document.getElementById('cart-discount-row');
+    const discAmt = document.getElementById('cart-discount-amount');
+    if (discRow && discAmt) {
+        discRow.classList.toggle('hidden', appliedPromoDiscount <= 0);
+        discAmt.textContent = '-' + formatVnd(appliedPromoDiscount);
+    }
+}
+
+let appliedPromoCode = "{{ applied_promotion_code|default:'' }}";
+let appliedPromoDiscount = 0;
+
+function selectPromoChip(code) {
+    const input = document.getElementById('promo-code-input');
+    if (input) input.value = code;
+    applyPromotionCode();
+}
+
+async function applyPromotionCode() {
+    const input = document.getElementById('promo-code-input');
+    const fb = document.getElementById('promo-feedback');
+    const clearBtn = document.getElementById('promo-clear-btn');
+    const code = (input ? input.value : '').trim().toUpperCase();
+    if (!code) {
+        await clearPromotionCode();
+        return;
+    }
+
+    try {
+        const res = await fetch('/qr/promotion/apply/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ table_id: TABLE_ID, code }),
+        });
+        const data = await res.json();
+        if (fb) fb.classList.remove('hidden');
+        if (data.success) {
+            appliedPromoCode = data.promotion.code;
+            appliedPromoDiscount = Number(data.discount_amount || 0);
+            if (clearBtn) clearBtn.classList.remove('hidden');
+            if (fb) {
+                fb.className = 'text-xs rounded-xl px-3 py-2 font-medium bg-brand-50 text-brand-800 border border-brand-200';
+                const bonusText = data.bonus_points > 0 ? ` · Tặng +${data.bonus_points} điểm` : '';
+                fb.textContent = `Đã áp dụng "${data.promotion.name}" (Giảm ${formatVnd(appliedPromoDiscount)}${bonusText})`;
+            }
+            renderCartDrawer();
+        } else {
+            appliedPromoCode = '';
+            appliedPromoDiscount = 0;
+            if (clearBtn) clearBtn.classList.add('hidden');
+            if (fb) {
+                fb.className = 'text-xs rounded-xl px-3 py-2 font-medium bg-red-50 text-red-700 border border-red-200';
+                fb.textContent = data.error || 'Không thể áp dụng mã khuyến mãi.';
+            }
+            renderCartDrawer();
+        }
+    } catch (err) {
+        if (fb) {
+            fb.classList.remove('hidden');
+            fb.className = 'text-xs rounded-xl px-3 py-2 font-medium bg-red-50 text-red-700 border border-red-200';
+            fb.textContent = 'Lỗi kết nối khi kiểm tra mã khuyến mãi.';
+        }
+    }
+}
+
+async function clearPromotionCode() {
+    const input = document.getElementById('promo-code-input');
+    const fb = document.getElementById('promo-feedback');
+    const clearBtn = document.getElementById('promo-clear-btn');
+    appliedPromoCode = '';
+    appliedPromoDiscount = 0;
+    if (input) input.value = '';
+    if (fb) fb.classList.add('hidden');
+    if (clearBtn) clearBtn.classList.add('hidden');
+    await fetch('/qr/promotion/apply/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ table_id: TABLE_ID, code: '' }),
+    });
+    renderCartDrawer();
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+// Dish Detail Bottom Sheet
+let detailProductId = null;
+let detailQty = 1;
+
+function openDishDetail(productId) {
+    const item = PRODUCTS_MAP[productId];
+    if (!item) return;
+
+    detailProductId = productId;
+    const existingQty = cart[productId] || 0;
+    detailQty = existingQty > 0 ? existingQty : 1;
+
+    const imgEl = document.getElementById('dish-detail-img');
+    const placeholderEl = document.getElementById('dish-detail-img-placeholder');
+    if (item.image) {
+        imgEl.src = item.image;
+        imgEl.alt = item.name;
+        imgEl.classList.remove('hidden');
+        placeholderEl.classList.add('hidden');
+    } else {
+        imgEl.classList.add('hidden');
+        placeholderEl.classList.remove('hidden');
+    }
+
+    const badges = [];
+    if (item.recommended) {
+        badges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+            <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+            Món nổi bật</span>`);
+    }
+    if (orderedIds.has(productId)) {
+        badges.push(`<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">Đã gọi trước đó</span>`);
+    }
+    document.getElementById('dish-detail-badges').innerHTML = badges.join('');
+
+    document.getElementById('dish-detail-title').textContent = item.name;
+    document.getElementById('dish-detail-price').textContent = formatVnd(item.price);
+    document.getElementById('dish-detail-desc').textContent = item.description || 'Món ăn được chế biến tươi ngon mỗi ngày tại quán.';
+
+    const optErr = document.getElementById('dish-detail-opt-error');
+    if (optErr) optErr.classList.add('hidden');
+
+    const optContainer = document.getElementById('dish-detail-options');
+    const productOptions = PRODUCTS_OPTIONS[productId] || [];
+    if (optContainer) {
+        if (productOptions.length === 0) {
+            optContainer.innerHTML = '';
+        } else {
+            detailQty = 1;
+            optContainer.innerHTML = productOptions.map(opt => {
+                const inputType = opt.allow_multiple ? 'checkbox' : 'radio';
+                const inputName = `detail_opt_${opt.id}`;
+                return `
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5" data-opt-group="${opt.id}" data-required="${opt.is_required ? 'true' : 'false'}" data-opt-name="${escapeHtml(opt.name)}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-bold text-slate-900">${escapeHtml(opt.name)}</span>
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${opt.is_required ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'}">
+                                ${opt.is_required ? 'Bắt buộc' : (opt.allow_multiple ? 'Chọn nhiều' : 'Tùy chọn')}
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${opt.variants.map((v, idx) => `
+                                <label class="cursor-pointer">
+                                    <input type="${inputType}" name="${inputName}" value="${v.id}" ${!opt.allow_multiple && opt.is_required && idx === 0 ? 'checked' : ''}
+                                           onchange="syncDishDetailControls()" class="peer sr-only detail-variant-input">
+                                    <div class="min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 bg-white peer-checked:border-brand-600 peer-checked:bg-brand-50 flex items-center justify-between gap-2 transition">
+                                        <span class="text-xs font-semibold text-slate-800">${escapeHtml(v.name)}</span>
+                                        <span class="text-xs font-bold ${v.price_adjustment > 0 ? 'text-brand-700' : 'text-slate-400'}">
+                                            ${v.price_adjustment > 0 ? '+' + formatVnd(v.price_adjustment) : '0 ₫'}
+                                        </span>
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+
+    syncDishDetailControls();
+
+    const overlay = document.getElementById('dish-detail-overlay');
+    const sheet = document.getElementById('dish-detail-sheet');
+    overlay.classList.remove('hidden', 'opacity-0');
+    sheet.classList.remove('translate-y-full');
+    document.body.style.overflow = 'hidden';
+}
+
+function getSelectedDetailVariantIds() {
+    return Array.from(document.querySelectorAll('#dish-detail-options .detail-variant-input:checked'))
+        .map(el => el.value);
+}
+
+function syncDishDetailControls() {
+    if (!detailProductId || !PRODUCTS_MAP[detailProductId]) return;
+    const item = PRODUCTS_MAP[detailProductId];
+    const hasOptions = (PRODUCTS_OPTIONS[detailProductId] || []).length > 0;
+    const selectedVids = getSelectedDetailVariantIds();
+    const extra = selectedVids.reduce((acc, vid) => acc + Number((VARIANTS_BY_ID[vid] || {}).price_adjustment || 0), 0);
+    const unitPrice = Math.max(0, item.price + extra);
+    const inCart = hasOptions ? 0 : (cart[detailProductId] || 0);
+    document.getElementById('dish-detail-qty').textContent = detailQty;
+
+    const btn = document.getElementById('dish-detail-confirm-btn');
+    if (!hasOptions && detailQty === 0 && inCart > 0) {
+        btn.textContent = 'Xóa khỏi giỏ hàng';
+        btn.className = 'flex-1 min-h-[52px] px-5 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm sm:text-base shadow-md transition active:scale-95 cursor-pointer';
+    } else if (!hasOptions && inCart > 0) {
+        btn.textContent = `Cập nhật giỏ · ${formatVnd(unitPrice * detailQty)}`;
+        btn.className = 'flex-1 min-h-[52px] px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm sm:text-base shadow-md transition active:scale-95 cursor-pointer';
+    } else {
+        btn.textContent = `Thêm vào giỏ · ${formatVnd(unitPrice * detailQty)}`;
+        btn.className = 'flex-1 min-h-[52px] px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm sm:text-base shadow-md transition active:scale-95 cursor-pointer';
+    }
+}
+
+function adjustDetailQty(delta) {
+    if (!detailProductId) return;
+    const hasOptions = (PRODUCTS_OPTIONS[detailProductId] || []).length > 0;
+    const minQty = (!hasOptions && (cart[detailProductId] || 0) > 0) ? 0 : 1;
+    detailQty = Math.max(minQty, detailQty + delta);
+    syncDishDetailControls();
+}
+
+function confirmDishDetail() {
+    if (!detailProductId) return;
+    const pid = detailProductId;
+    const qty = detailQty;
+    const hasOptions = (PRODUCTS_OPTIONS[pid] || []).length > 0;
+
+    if (hasOptions) {
+        const missing = [];
+        document.querySelectorAll('#dish-detail-options [data-opt-group]').forEach(grp => {
+            if (grp.dataset.required === 'true' && !grp.querySelector('.detail-variant-input:checked')) {
+                missing.push(grp.dataset.optName || 'tùy chọn');
+            }
+        });
+        const optErr = document.getElementById('dish-detail-opt-error');
+        if (missing.length > 0) {
+            if (optErr) {
+                optErr.textContent = 'Vui lòng chọn: ' + missing.join(', ');
+                optErr.classList.remove('hidden');
+            }
+            return;
+        }
+        const selectedVids = getSelectedDetailVariantIds();
+        closeDishDetail();
+        addToCart(pid, qty, selectedVids);
+        return;
+    }
+
+    closeDishDetail();
+    if (qty === 0) {
+        removeFromCart(pid);
+    } else {
+        setQty(pid, qty);
+    }
+}
+
+function closeDishDetail() {
+    detailProductId = null;
+    const sheet = document.getElementById('dish-detail-sheet');
+    const overlay = document.getElementById('dish-detail-overlay');
+    if (sheet) sheet.classList.add('translate-y-full');
+    if (overlay) {
+        overlay.classList.add('opacity-0');
+        setTimeout(() => overlay.classList.add('hidden'), 250);
+    }
+    document.body.style.overflow = '';
+}
+
+function openCart() {
+    renderCartDrawer();
+    document.getElementById('cart-drawer').classList.remove('translate-y-full');
+    document.getElementById('cart-overlay').classList.remove('hidden', 'opacity-0');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeCart() {
+    document.getElementById('cart-drawer').classList.add('translate-y-full');
+    document.getElementById('cart-overlay').classList.add('opacity-0');
+    setTimeout(() => document.getElementById('cart-overlay').classList.add('hidden'), 250);
+    document.body.style.overflow = '';
+}
+
+function openBill() {
+    document.getElementById('bill-drawer').classList.remove('translate-y-full');
+    document.getElementById('bill-overlay').classList.remove('hidden', 'opacity-0');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeBill() {
+    document.getElementById('bill-drawer').classList.add('translate-y-full');
+    document.getElementById('bill-overlay').classList.add('opacity-0');
+    setTimeout(() => document.getElementById('bill-overlay').classList.add('hidden'), 250);
+    document.body.style.overflow = '';
+}
+
+// Vietnamese accent-insensitive realtime search
+function normalizeVietnamese(str) {
+    return (str || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[đĐ]/g, 'd')
+        .toLowerCase()
+        .trim();
+}
+
+function filterMenuItems(rawQuery) {
+    const query = normalizeVietnamese(rawQuery);
+    const clearBtn = document.getElementById('menu-search-clear');
+    const bestSeller = document.getElementById('best-seller-section');
+    const catTabs = document.getElementById('category-tabs-bar');
+    const emptyState = document.getElementById('search-empty-state');
+
+    if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
+    if (bestSeller) bestSeller.classList.toggle('hidden', query.length > 0);
+    if (catTabs) catTabs.classList.toggle('hidden', query.length > 0);
+
+    let totalVisible = 0;
+    document.querySelectorAll('.menu-cat-section').forEach(section => {
+        let visibleInCat = 0;
+        section.querySelectorAll('.menu-product-card').forEach(card => {
+            const haystack = normalizeVietnamese((card.dataset.name || '') + ' ' + (card.dataset.description || ''));
+            const match = query.length === 0 || haystack.includes(query);
+            card.classList.toggle('hidden', !match);
+            if (match) visibleInCat++;
+        });
+        section.classList.toggle('hidden', visibleInCat === 0);
+        totalVisible += visibleInCat;
+    });
+
+    if (emptyState) {
+        emptyState.classList.toggle('hidden', query.length === 0 || totalVisible > 0);
+    }
+}
+
+function clearMenuSearch() {
+    const input = document.getElementById('menu-search-input');
+    if (input) {
+        input.value = '';
+        filterMenuItems('');
+        input.focus();
+    }
+}
+
+async function submitOrder() {
+    if (getCartCount() === 0) return;
+    const btn = document.getElementById('submit-order-btn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Đang gửi bếp...</span>`;
+
+    const formData = new FormData();
+    formData.append('table_id', TABLE_ID);
+    formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+    if (appliedPromoCode) {
+        formData.append('promotion_code', appliedPromoCode);
+    }
+
+    try {
+        const res = await fetch('/qr/cart/submit/', { method: 'POST', body: formData });
+        const data = await res.json();
+
+        if (data.success) {
+            Object.keys(cart).forEach(id => orderedIds.add(id));
+            cart = {};
+            updateUI();
+            closeCart();
+            showToast('Đặt món thành công! Nhà bếp đang chuẩn bị.', 'success');
+            setTimeout(() => window.location.reload(), 1600);
+        } else {
+            showToast(data.error || 'Có lỗi xảy ra khi gửi món.', 'error');
+        }
+    } catch (err) {
+        showToast('Không thể kết nối. Vui lòng kiểm tra mạng.', 'error');
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+    }
+}
+
+async function callStaff() {
+    const formData = new FormData();
+    formData.append('table_id', TABLE_ID);
+    formData.append('csrfmiddlewaretoken', CSRF_TOKEN);
+    if (appliedPromoCode) {
+        formData.append('promotion_code', appliedPromoCode);
+    }
+    try {
+        await fetch('/qr/call-staff/', { method: 'POST', body: formData });
+        showToast('Đã gọi nhân viên! Chúng tôi sẽ đến ngay.', 'info');
+    } catch (err) {
+        showToast('Không thể gửi yêu cầu. Vui lòng thử lại.', 'error');
+    }
+}
+
+function showToast(msg, type = 'success') {
+    const t = document.createElement('div');
+    const styles = {
+        success: 'bg-brand-700 text-white shadow-lg',
+        error: 'bg-red-600 text-white shadow-lg',
+        info: 'bg-slate-900 text-white shadow-lg',
+    };
+    const icons = {
+        success: `<svg class="w-4 h-4 text-brand-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`,
+        error: `<svg class="w-4 h-4 text-red-200 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`,
+        info: `<svg class="w-4 h-4 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>`,
+    };
+
+    t.className = `fixed top-5 left-1/2 -translate-x-1/2 z-[1000] max-w-[90vw] ${styles[type] || styles.success} px-4 py-3 rounded-2xl text-sm font-semibold transition-all duration-300 flex items-center gap-2 -translate-y-6 opacity-0`;
+    t.innerHTML = `${icons[type] || icons.success}<span>${escapeHtml(msg)}</span>`;
+    document.body.appendChild(t);
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            t.classList.remove('-translate-y-6', 'opacity-0');
+            t.classList.add('translate-y-0', 'opacity-100');
+        });
+    });
+
+    setTimeout(() => {
+        t.classList.remove('translate-y-0', 'opacity-100');
+        t.classList.add('-translate-y-6', 'opacity-0');
+        setTimeout(() => t.remove(), 300);
+    }, 3000);
+}
+
+function scrollToCategory(catId) {
+    const el = document.getElementById('cat-' + catId);
+    if (el) {
+        const headerOffset = 136;
+        const offsetPosition = el.getBoundingClientRect().top + window.pageYOffset - headerOffset;
+        window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    buildProductsMap();
+    updateUI();
+
+    const firstTab = document.querySelector('.cat-tab');
+    if (firstTab) firstTab.classList.add('active-tab');
+
+    const confirmBtn = document.getElementById('confirm-modal-btn');
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', () => {
+            if (pendingCartAction) {
+                const { productId, qty, variantIds } = pendingCartAction;
+                closeConfirmModal();
+                executeAddToCart(productId, qty, variantIds || []);
+            }
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeDishDetail();
+            closeCart();
+            closeBill();
+            closeConfirmModal();
+            closePaymentSuccessModal();
+        }
+    });
+
+    if (TABLE_ID && hasActiveOrders) {
+        sessionStorage.setItem('qr_had_orders_' + TABLE_ID, '1');
+    } else if (
+        TABLE_ID &&
+        lastPaidAt &&
+        !hasActiveOrders &&
+        sessionStorage.getItem('qr_had_orders_' + TABLE_ID) === '1' &&
+        sessionStorage.getItem('qr_seen_paid_' + TABLE_ID) !== lastPaidAt
+    ) {
+        sessionStorage.setItem('qr_seen_paid_' + TABLE_ID, lastPaidAt);
+        sessionStorage.removeItem('qr_had_orders_' + TABLE_ID);
+        openPaymentSuccessModal(null);
+    }
+
+    if (TABLE_ID) {
+        setInterval(pollTableStatus, 4000);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const catId = entry.target.dataset.catId;
+                document.querySelectorAll('.cat-tab').forEach(tab => {
+                    if (tab.dataset.catId === catId) {
+                        tab.classList.add('active-tab');
+                        tab.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                    } else {
+                        tab.classList.remove('active-tab');
+                    }
+                });
+            }
+        });
+    }, { threshold: 0.15, rootMargin: '-140px 0px -65% 0px' });
+
+    document.querySelectorAll('.menu-cat-section').forEach(el => observer.observe(el));
+});
+
+// Loyalty & Checkout Scripts
+let loyaltyMode = 'login';
+function openLoyaltyModal() {
+    document.getElementById('loyalty-modal-overlay').classList.remove('hidden');
+    document.getElementById('loyalty-modal').classList.remove('hidden');
+}
+function closeLoyaltyModal() {
+    document.getElementById('loyalty-modal-overlay').classList.add('hidden');
+    document.getElementById('loyalty-modal').classList.add('hidden');
+}
+function switchLoyaltyTab(mode) {
+    loyaltyMode = mode;
+    const isLogin = mode === 'login';
+    document.getElementById('tab-login-btn').className = isLogin
+        ? 'flex-1 min-h-[40px] py-2 text-xs font-bold rounded-lg bg-brand-600 text-white shadow-xs transition cursor-pointer'
+        : 'flex-1 min-h-[40px] py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+    document.getElementById('tab-register-btn').className = !isLogin
+        ? 'flex-1 min-h-[40px] py-2 text-xs font-bold rounded-lg bg-brand-600 text-white shadow-xs transition cursor-pointer'
+        : 'flex-1 min-h-[40px] py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer';
+    document.getElementById('loyalty-submit-btn').textContent = isLogin ? 'Đăng nhập tích điểm' : 'Đăng ký & tích điểm';
+    document.getElementById('loyalty-error').classList.add('hidden');
+}
+async function submitLoyaltyAuth(e) {
+    e.preventDefault();
+    const url = loyaltyMode === 'login' ? '/qr/auth/login/' : '/qr/auth/register/';
+    const body = new URLSearchParams({
+        phone_number: document.getElementById('loyalty-phone').value,
+        password: document.getElementById('loyalty-password').value,
+        table_id: TABLE_ID,
+    });
+    const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body,
+    });
+    const data = await res.json();
+    if (data.success) {
+        window.location.reload();
+    } else {
+        const err = document.getElementById('loyalty-error');
+        err.textContent = data.error || 'Có lỗi xảy ra.';
+        err.classList.remove('hidden');
+    }
+}
+async function continueAsGuest() {
+    await fetch('/qr/auth/guest/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF_TOKEN },
+    });
+    closeLoyaltyModal();
+}
+async function qrCustomerLogout() {
+    await fetch('/qr/auth/logout/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': CSRF_TOKEN },
+    });
+    window.location.reload();
+}
+function openBillFromCart() {
+    closeCart();
+    setTimeout(() => openBill(), 220);
+}
+async function submitCheckout() {
+    const selected = document.querySelector('input[name="checkout_payment_method"]:checked');
+    const paymentMethod = selected ? selected.value : 'CASH';
+    const btn = document.getElementById('checkout-submit-btn');
+    const fb = document.getElementById('checkout-feedback');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/qr/checkout/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ table_id: TABLE_ID, payment_method: paymentMethod }),
+        });
+        const data = await res.json();
+        fb.classList.remove('hidden');
+        if (data.success) {
+            waitingForPayment = true;
+            if (TABLE_ID) {
+                sessionStorage.setItem('qr_had_orders_' + TABLE_ID, '1');
+            }
+            fb.className = 'text-xs rounded-xl px-3 py-2.5 bg-brand-50 text-brand-800 border border-brand-200 font-medium';
+            fb.textContent = data.message;
+        } else {
+            fb.className = 'text-xs rounded-xl px-3 py-2.5 bg-red-50 text-red-700 border border-red-200 font-medium';
+            fb.textContent = data.error || 'Không thể gửi yêu cầu thanh toán.';
+            btn.disabled = false;
+        }
+    } catch (err) {
+        fb.classList.remove('hidden');
+        fb.className = 'text-xs rounded-xl px-3 py-2.5 bg-red-50 text-red-700 border border-red-200 font-medium';
+        fb.textContent = 'Lỗi kết nối. Vui lòng thử lại.';
+        btn.disabled = false;
+    }
+}
+
+function openPaymentSuccessModal(loyaltySummary) {
+    const overlay = document.getElementById('payment-success-overlay');
+    const modal = document.getElementById('payment-success-modal');
+    const loyaltyBox = document.getElementById('payment-success-loyalty');
+    const earnedEl = document.getElementById('payment-success-earned');
+    const totalEl = document.getElementById('payment-success-total');
+
+    if (loyaltySummary && IS_AUTHENTICATED) {
+        loyaltyBox.classList.remove('hidden');
+        earnedEl.textContent = loyaltySummary.earned > 0
+            ? `+${loyaltySummary.earned} điểm vừa được tích lũy`
+            : 'Điểm thành viên đã được cập nhật';
+        totalEl.textContent = `Hạng ${loyaltySummary.tierLabel} · ${loyaltySummary.points} điểm`;
+    } else if (loyaltyBox) {
+        loyaltyBox.classList.add('hidden');
+    }
+
+    overlay.classList.remove('hidden');
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => {
+        modal.classList.remove('scale-95', 'opacity-0');
+        modal.classList.add('scale-100', 'opacity-100');
+        overlay.classList.remove('opacity-0');
+        overlay.classList.add('opacity-100');
+    });
+}
+
+function closePaymentSuccessModal() {
+    const overlay = document.getElementById('payment-success-overlay');
+    const modal = document.getElementById('payment-success-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.remove('scale-100', 'opacity-100');
+    modal.classList.add('scale-95', 'opacity-0');
+    overlay.classList.remove('opacity-100');
+    overlay.classList.add('opacity-0');
+    setTimeout(() => {
+        modal.classList.add('hidden');
+        overlay.classList.add('hidden');
+    }, 200);
+}
+
+function handlePaymentConfirmed(data) {
+    closeBill();
+    closeCart();
+
+    orderedIds.clear();
+    updateUI();
+
+    const headerBillBadge = document.getElementById('header-bill-badge');
+    if (headerBillBadge) headerBillBadge.classList.add('hidden');
+
+    const activeBillBar = document.getElementById('active-bill-bar');
+    if (activeBillBar) activeBillBar.classList.add('hidden');
+
+    const cartOpenBillBtn = document.getElementById('cart-open-bill-btn');
+    if (cartOpenBillBtn) cartOpenBillBtn.classList.add('hidden');
+
+    const billCountEl = document.getElementById('bill-orders-count');
+    if (billCountEl) billCountEl.textContent = '0 lượt gọi món';
+
+    const billListEl = document.getElementById('bill-orders-list');
+    if (billListEl) {
+        billListEl.innerHTML = `
+            <div class="flex flex-col items-center justify-center py-12 text-slate-400">
+                <svg class="w-14 h-14 mb-3 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                <p class="text-sm font-semibold text-slate-600">Bạn chưa gọi món nào</p>
+            </div>
+        `;
+    }
+
+    const billTotalEl = document.getElementById('bill-total-amount');
+    if (billTotalEl) billTotalEl.textContent = '0 ₫';
+
+    const billCheckoutEl = document.getElementById('bill-checkout-section');
+    if (billCheckoutEl) {
+        billCheckoutEl.innerHTML = '<p class="text-xs text-slate-500">* Vui lòng gọi món trước khi gửi yêu cầu thanh toán.</p>';
+    }
+
+    let loyaltySummary = null;
+    if (IS_AUTHENTICATED && data.membership) {
+        const newPoints = Number(data.membership.points || 0);
+        const earned = Math.max(0, newPoints - currentPoints);
+        currentPoints = newPoints;
+
+        const tierBadge = document.getElementById('loyalty-tier-badge');
+        if (tierBadge) tierBadge.textContent = 'Hạng ' + data.membership.tier_label;
+
+        const pointsText = document.getElementById('loyalty-points-text');
+        if (pointsText) pointsText.textContent = `${newPoints} điểm`;
+
+        const discountBadge = document.getElementById('loyalty-discount-badge');
+        if (discountBadge) {
+            const disc = Number(data.membership.discount_percent || 0);
+            if (disc > 0) {
+                discountBadge.textContent = `Giảm ${disc}%`;
+                discountBadge.classList.remove('hidden');
+            } else {
+                discountBadge.classList.add('hidden');
+            }
+        }
+
+        loyaltySummary = {
+            earned,
+            points: newPoints,
+            tierLabel: data.membership.tier_label,
+        };
+    }
+
+    openPaymentSuccessModal(loyaltySummary);
+}
+
+async function pollTableStatus() {
+    if (!TABLE_ID || (!hasActiveOrders && !waitingForPayment) || document.visibilityState !== 'visible') {
+        return;
+    }
+    try {
+        const res = await fetch(`/qr/table-status/?table_id=${encodeURIComponent(TABLE_ID)}`, {
+            cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (data.is_active === false) {
+            window.location.reload();
+            return;
+        }
+
+        if (data.last_paid_at && data.last_paid_at !== lastPaidAt) {
+            lastPaidAt = data.last_paid_at;
+            hasActiveOrders = Number(data.active_orders_count || 0) > 0;
+            waitingForPayment = false;
+            sessionStorage.setItem('qr_seen_paid_' + TABLE_ID, data.last_paid_at);
+            sessionStorage.removeItem('qr_had_orders_' + TABLE_ID);
+            handlePaymentConfirmed(data);
+        }
+    } catch (err) {
+        // Silent retry on next poll interval
+    }
+}
+</script>
+
+{% csrf_token %}
+</body>
+</html>

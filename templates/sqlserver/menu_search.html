@@ -1,0 +1,133 @@
+﻿{% extends 'sqlserver/base.html' %}
+{% block title %}Tìm kiếm Món ăn Nâng cao (3.2) — RestaurantChainDB{% endblock %}
+
+{% block content %}
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Tìm kiếm Món ăn Nâng cao (Màn hình 3.2)</h1>
+        <p class="text-sm text-slate-500">Gọi trực tiếp <code class="px-1.5 py-0.5 bg-slate-200 rounded text-xs">dbo.sp_Product_Search</code> và hỗ trợ xuất CSV / Excel.</p>
+    </div>
+    <div class="flex items-center gap-2">
+        <a href="?keyword={{ keyword|urlencode }}&category_name={{ category_name|urlencode }}&branch_id={{ branch_id|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}&sort_by={{ sort_by }}&sort_dir={{ sort_dir }}&export=csv"
+           class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            Xuất CSV
+        </a>
+        <a href="?keyword={{ keyword|urlencode }}&category_name={{ category_name|urlencode }}&branch_id={{ branch_id|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}&sort_by={{ sort_by }}&sort_dir={{ sort_dir }}&export=xlsx"
+           class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm">
+            Xuất Excel (.xlsx)
+        </a>
+    </div>
+</div>
+
+<form method="get" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-6 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Từ khóa (@keyword)</label>
+        <input type="text" name="keyword" value="{{ keyword }}" placeholder="VD: Lẩu, Bò..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Danh mục (@category_name)</label>
+        <select name="category_name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="">-- Tất cả --</option>
+            {% for c in categories %}
+            <option value="{{ c.name }}" {% if category_name == c.name %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Chi nhánh còn hàng (@branch_id)</label>
+        <select name="branch_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="">-- Tất cả --</option>
+            {% for b in branches %}
+            <option value="{{ b.branch_id }}" {% if branch_id == b.branch_id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Giá từ (@min_price)</label>
+        <input type="number" min="0" name="min_price" value="{{ min_price }}" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    </div>
+    <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Giá đến (@max_price)</label>
+        <input type="number" min="0" name="max_price" value="{{ max_price }}" placeholder="1000000" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+    </div>
+    <div class="flex gap-2">
+        <div class="flex-1">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Sắp xếp</label>
+            <select name="sort_by" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="name" {% if sort_by == 'name' %}selected{% endif %}>Tên</option>
+                <option value="price" {% if sort_by == 'price' %}selected{% endif %}>Giá</option>
+                <option value="stock" {% if sort_by == 'stock' %}selected{% endif %}>Tồn</option>
+            </select>
+        </div>
+        <div class="w-24">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Chiều</label>
+            <select name="sort_dir" class="w-full px-2 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="ASC" {% if sort_dir == 'ASC' %}selected{% endif %}>ASC</option>
+                <option value="DESC" {% if sort_dir == 'DESC' %}selected{% endif %}>DESC</option>
+            </select>
+        </div>
+    </div>
+    <div class="md:col-span-3 lg:col-span-6 flex justify-end gap-2 pt-1">
+        <a href="{% url 'sql_menu_search' %}" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-600 hover:bg-slate-50">Xóa bộ lọc</a>
+        <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Tìm kiếm</button>
+    </div>
+</form>
+
+<div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
+        <span>Kết quả: <strong class="text-slate-900">{{ total_count }}</strong> món khớp điều kiện</span>
+        <span>Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+            <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    <th class="px-4 py-3">Mã</th>
+                    <th class="px-4 py-3">Tên món</th>
+                    <th class="px-4 py-3">Danh mục (STRING_AGG)</th>
+                    <th class="px-4 py-3 text-right">Giá bán</th>
+                    <th class="px-4 py-3 text-right">Tồn kho tại chi nhánh</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+                {% for r in page_obj %}
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-mono text-xs text-slate-500">#{{ r.product_id }}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-900">{{ r.product_name }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ r.categories|default:"—" }}</td>
+                    <td class="px-4 py-3 text-right font-semibold text-emerald-700">{{ r.price|currency }}đ</td>
+                    <td class="px-4 py-3 text-right font-medium">
+                        {% if r.stock_available is not None %}{{ r.stock_available }}{% else %}<span class="text-slate-400">Chưa chọn CN</span>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Không có món ăn nào phù hợp bộ lọc.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.paginator.num_pages > 1 %}
+    <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-between text-sm">
+        <div>
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}&keyword={{ keyword|urlencode }}&category_name={{ category_name|urlencode }}&branch_id={{ branch_id|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}&sort_by={{ sort_by }}&sort_dir={{ sort_dir }}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-medium">← Trước</a>
+            {% endif %}
+        </div>
+        <div class="flex gap-1">
+            {% for num in page_obj.paginator.page_range %}
+            <a href="?page={{ num }}&keyword={{ keyword|urlencode }}&category_name={{ category_name|urlencode }}&branch_id={{ branch_id|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}&sort_by={{ sort_by }}&sort_dir={{ sort_dir }}"
+               class="px-3 py-1.5 rounded-lg text-xs font-semibold {% if page_obj.number == num %}bg-emerald-600 text-white{% else %}bg-white border border-slate-200 text-slate-700{% endif %}">
+                {{ num }}
+            </a>
+            {% endfor %}
+        </div>
+        <div>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}&keyword={{ keyword|urlencode }}&category_name={{ category_name|urlencode }}&branch_id={{ branch_id|urlencode }}&min_price={{ min_price|urlencode }}&max_price={{ max_price|urlencode }}&sort_by={{ sort_by }}&sort_dir={{ sort_dir }}" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-medium">Sau →</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+
+{% block title %}Ca làm việc — {{ request.tenant.name|default:"Admin" }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex">
+    {% include 'admin/partials/sidebar.html' with active='shifts' %}
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white border-b border-gray-200 px-4 md:px-8 py-4 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Nhận ca / Giao ca</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Quản lý thời gian làm việc và ghi chú bàn giao ca</p>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8 space-y-6 max-w-5xl w-full mx-auto">
+            {% if shift_error %}
+            <div class="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm font-medium text-red-700">
+                {{ shift_error }}
+            </div>
+            {% endif %}
+
+            <!-- Current Shift Card -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-gray-800">Trạng thái ca của bạn</h2>
+                        <p class="text-sm text-gray-500 mt-0.5">Tài khoản: <span class="font-medium text-gray-700">{{ request.user.phone_number }}</span> ({{ request.user.get_role_display }})</p>
+                    </div>
+                    {% if current_shift %}
+                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 self-start sm:self-center">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        Đang trong ca từ {{ current_shift.started_at|date:"H:i d/m/Y" }}
+                    </span>
+                    {% else %}
+                    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 self-start sm:self-center">
+                        Chưa nhận ca
+                    </span>
+                    {% endif %}
+                </div>
+
+                {% if current_shift %}
+                <form method="POST" class="space-y-4 pt-2 border-t border-gray-100">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="end_shift">
+                    <div>
+                        <label for="handover_note" class="block text-sm font-medium text-gray-700 mb-1.5">Ghi chú bàn giao ca</label>
+                        <textarea id="handover_note" name="handover_note" rows="3"
+                                  placeholder="Ví dụ: Bàn T3 đang ăn, còn thiếu 2 phần đồ uống, máy in bill hết giấy..."
+                                  class="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"></textarea>
+                    </div>
+                    <button type="submit"
+                            class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl text-sm shadow-sm transition-all active:scale-95">
+                        Giao ca
+                    </button>
+                </form>
+                {% else %}
+                <form method="POST" class="pt-2 border-t border-gray-100">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="start_shift">
+                    <button type="submit"
+                            class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm shadow-sm transition-all active:scale-95">
+                        Nhận ca ngay
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+
+            <!-- Shift History -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                    <h2 class="text-lg font-bold text-gray-800">Lịch sử nhận / giao ca</h2>
+                </div>
+
+                {% if shifts %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-100">
+                            <tr>
+                                <th class="px-6 py-3 font-medium">Nhân viên</th>
+                                <th class="px-6 py-3 font-medium">Chi nhánh</th>
+                                <th class="px-6 py-3 font-medium">Nhận ca</th>
+                                <th class="px-6 py-3 font-medium">Giao ca</th>
+                                <th class="px-6 py-3 font-medium">Ghi chú bàn giao</th>
+                                <th class="px-6 py-3 font-medium text-right">Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            {% for shift in shifts %}
+                            <tr class="hover:bg-gray-50/50">
+                                <td class="px-6 py-4 font-medium text-gray-900">
+                                    {{ shift.user.phone_number }}
+                                    <span class="block text-xs text-gray-400 font-normal">{{ shift.user.get_role_display }}</span>
+                                </td>
+                                <td class="px-6 py-4 text-gray-600">{{ shift.branch.name|default:"—" }}</td>
+                                <td class="px-6 py-4 text-gray-700">{{ shift.started_at|date:"H:i d/m/Y" }}</td>
+                                <td class="px-6 py-4 text-gray-700">
+                                    {% if shift.ended_at %}{{ shift.ended_at|date:"H:i d/m/Y" }}{% else %}—{% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-gray-600 max-w-xs">{{ shift.handover_note|default:"—" }}</td>
+                                <td class="px-6 py-4 text-right">
+                                    {% if shift.status == 'OPEN' %}
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Đang ca</span>
+                                    {% else %}
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Đã giao ca</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-10 text-center text-gray-400">
+                    <p class="text-base font-medium text-gray-500">Chưa có lịch sử ca làm việc</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Work Shift Scheduling (ERD: SHIFT & EMPLOYEE_SHIFT - R6) -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/50">
+                    <h2 class="text-lg font-bold text-gray-800">Lịch phân ca theo chi nhánh (SHIFT)</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">Quản lý tạo ca theo ngày/giờ và xếp nhân viên thuộc cùng chi nhánh (ràng buộc R6)</p>
+                </div>
+                <div class="p-6 space-y-5">
+                    {% if can_schedule and branches %}
+                    <form method="POST" class="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-emerald-50/60 border border-emerald-200 rounded-2xl p-4 items-end">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="create_work_shift">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Chi nhánh</label>
+                            <select name="branch_id" required class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs">
+                                {% for b in branches %}
+                                <option value="{{ b.id }}">{{ b.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Ngày làm</label>
+                            <input type="date" name="work_date" value="{{ today|date:'Y-m-d' }}" required class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Giờ bắt đầu</label>
+                            <input type="time" name="start_time" value="09:00" required class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 mb-1">Giờ kết thúc</label>
+                            <input type="time" name="end_time" value="15:00" required class="w-full px-3 py-2 bg-white border border-gray-200 rounded-xl text-xs">
+                        </div>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold cursor-pointer">
+                            + Tạo ca
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if work_shifts %}
+                    <div class="divide-y divide-gray-100 border border-gray-100 rounded-2xl">
+                        {% for ws in work_shifts %}
+                        <div class="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                            <div>
+                                <p class="font-bold text-gray-900 text-sm">
+                                    {{ ws.branch.name }} · {{ ws.work_date|date:"d/m/Y" }} ({{ ws.start_time|time:"H:i" }} – {{ ws.end_time|time:"H:i" }})
+                                </p>
+                                <div class="flex flex-wrap gap-1.5 mt-2">
+                                    {% for emp in ws.employees.all %}
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        {{ emp.user.phone_number }}
+                                        {% if can_schedule %}
+                                        <form method="POST" class="inline">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="remove_shift_employee">
+                                            <input type="hidden" name="shift_id" value="{{ ws.id }}">
+                                            <input type="hidden" name="employee_id" value="{{ emp.id }}">
+                                            <button type="submit" class="text-emerald-600 hover:text-red-600 font-bold cursor-pointer">×</button>
+                                        </form>
+                                        {% endif %}
+                                    </span>
+                                    {% empty %}
+                                    <span class="text-xs text-gray-400 italic">Chưa xếp nhân viên</span>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% if can_schedule and branch_employees %}
+                            <form method="POST" class="flex items-center gap-2 flex-shrink-0">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="assign_shift_employee">
+                                <input type="hidden" name="shift_id" value="{{ ws.id }}">
+                                <select name="employee_id" class="px-2.5 py-1.5 border border-gray-200 rounded-xl text-xs bg-white">
+                                    {% for emp in branch_employees %}
+                                    <option value="{{ emp.id }}">{{ emp.user.phone_number }} ({{ emp.branch.name|default:"All" }})</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold cursor-pointer">
+                                    Xếp ca
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-center text-sm text-gray-400 py-4">Chưa có lịch phân ca nào.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Tổng quan — {{ request.tenant.name|default:"Admin" }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex">
+    {% include 'admin/partials/sidebar.html' with active='dashboard' %}
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 px-4 md:px-8 py-3 md:py-4 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Tổng quan</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Hôm nay — {{ request.tenant.name }}</p>
+            </div>
+            <div class="flex items-center gap-2 md:gap-3">
+                <span class="text-sm text-gray-500 hidden md:block">{{ request.user.phone_number }}</span>
+                <div class="w-9 h-9 rounded-full bg-emerald-500 flex items-center justify-center text-white font-bold text-sm">
+                    {{ request.user.phone_number|slice:":2" }}
+                </div>
+                <a href="{% url 'logout' %}" class="md:hidden w-9 h-9 rounded-full bg-red-50 flex items-center justify-center text-red-500 active:bg-red-100 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                </a>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8">
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-sm font-medium text-gray-500">Doanh thu hôm nay</p>
+                        <div class="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-gray-900">{{ revenue_today|currency }} ₫</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-sm font-medium text-gray-500">Đơn hôm nay</p>
+                        <div class="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-gray-900">{{ orders_today_count }}</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-sm font-medium text-gray-500">Đơn đang xử lý</p>
+                        <div class="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-gray-900">{{ pending_orders }}</p>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-sm font-medium text-gray-500">Tổng số bàn</p>
+                        <div class="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18M10 6v12M14 6v12"/></svg>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-gray-900">{{ total_tables }}</p>
+                </div>
+            </div>
+
+            <!-- Table management -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Table list -->
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <h2 class="text-base font-bold text-gray-800">Danh sách Bàn</h2>
+                        <span class="text-xs text-gray-400">{{ total_tables }} bàn</span>
+                    </div>
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+                                <th class="px-5 py-3 text-left font-medium">Tên Bàn</th>
+                                <th class="px-5 py-3 text-left font-medium">Sức chứa</th>
+                                <th class="px-5 py-3 text-left font-medium">Trạng thái</th>
+                                <th class="px-5 py-3 text-left font-medium">QR</th>
+                                <th class="px-5 py-3 text-left font-medium"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            {% for table in tables %}
+                            <tr class="hover:bg-gray-50 transition-colors">
+                                <td class="px-5 py-4 font-semibold text-gray-900">
+                                    <a href="{% url 'table_detail' table.id %}" class="text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1">
+                                        {{ table.name }}
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                                    </a>
+                                </td>
+                                <td class="px-5 py-4 text-gray-600">{{ table.capacity }} người</td>
+                                <td class="px-5 py-4">
+                                    <span class="inline-flex px-2 py-1 rounded-lg text-xs font-semibold
+                                        {% if table.is_active %}bg-emerald-100 text-emerald-700{% else %}bg-gray-100 text-gray-600{% endif %}">
+                                        {% if table.is_active %}Đang phục vụ{% else %}Trống{% endif %}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-4">
+                                    {% if table.qr_code and table.qr_code.image %}
+                                    <a href="{{ table.qr_code.image.url }}" target="_blank"
+                                       class="text-xs text-blue-600 hover:text-blue-800 font-medium border border-blue-200 px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 transition-colors">
+                                        Xem QR
+                                    </a>
+                                    {% else %}
+                                    <span class="text-gray-400 text-xs italic">Chưa có</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-5 py-4">
+                                    <div class="flex items-center gap-2">
+                                        <form method="POST" action="{% url 'toggle_table_status' table.id %}"
+                                            {% if table.is_active %}
+                                                {% if table.active_order_count > 0 %}
+                                                    onsubmit="event.preventDefault(); openConfirmModal(this, 'Cảnh báo Đóng Bàn', 'Bàn này đang có <strong class=\'text-red-500\'>{{ table.active_order_count }} đơn chưa hoàn thành</strong>.<br>Hành động này sẽ <b>HỦY</b> tất cả đơn đang chờ. Bạn có tiếp tục?', 'bg-red-500 hover:bg-red-600 shadow-red-500/30');"
+                                                {% else %}
+                                                    onsubmit="event.preventDefault(); openConfirmModal(this, 'Đóng Bàn', 'Bạn có chắc chắn muốn đóng bàn <b>{{ table.name }}</b>?', 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/30');"
+                                                {% endif %}
+                                            {% else %}
+                                                onsubmit="event.preventDefault(); openConfirmModal(this, 'Mở Bàn', 'Mở bàn <b>{{ table.name }}</b> để đón khách mới?', 'bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/30');"
+                                            {% endif %}
+                                        >
+                                            {% csrf_token %}
+                                            <button type="submit"
+                                                    class="text-xs border px-2 py-1 rounded-lg transition-colors
+                                                    {% if table.is_active %}text-amber-600 border-amber-200 bg-amber-50 hover:bg-amber-100 hover:text-amber-700{% else %}text-emerald-600 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:text-emerald-700{% endif %}">
+                                                {% if table.is_active %}Đóng bàn{% else %}Mở bàn{% endif %}
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{% url 'delete_table' table.id %}"
+                                              onsubmit="event.preventDefault(); openConfirmModal(this, 'Xóa Bàn', 'Bạn có chắc chắn muốn xóa bàn <b>{{ table.name }}</b> không?<br>Hành động này không thể hoàn tác.', 'bg-red-500 hover:bg-red-600 shadow-red-500/30');">
+                                            {% csrf_token %}
+                                            <button type="submit"
+                                                    class="text-xs text-red-500 hover:text-red-700 border border-red-200 px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 transition-colors">
+                                                Xóa
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="px-5 py-10 text-center text-gray-400">
+                                    Chưa có bàn nào. Hãy tạo bàn mới.
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Create Table form -->
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden h-fit">
+                    <div class="px-6 py-4 border-b border-gray-100">
+                        <h2 class="text-base font-bold text-gray-800">Tạo Bàn Mới</h2>
+                    </div>
+                    <form method="POST" action="{% url 'admin_dashboard' %}" class="p-6 space-y-4">
+                        {% csrf_token %}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Tên bàn</label>
+                            <input type="text" name="table_name" placeholder="VD: VIP 1, T1..."
+                                   required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Sức chứa</label>
+                            <input type="number" name="capacity" value="4" min="1"
+                                   required class="w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition">
+                        </div>
+                        <button type="submit"
+                                class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-xl transition shadow-sm shadow-emerald-500/30">
+                            Thêm Bàn
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- Custom Confirm Modal -->
+<div id="confirm-modal" class="fixed inset-0 z-[100] flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+    <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+    <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm mx-4 overflow-hidden relative z-10 transform scale-95 transition-transform duration-300" id="confirm-modal-content">
+        <div class="p-6">
+            <div class="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mb-5 mx-auto" id="confirm-modal-icon">
+                <svg class="w-7 h-7 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <h3 class="text-xl font-extrabold text-gray-900 text-center mb-2 tracking-tight" id="confirm-modal-title">Xác nhận</h3>
+            <p class="text-[15px] text-gray-500 text-center leading-relaxed" id="confirm-modal-desc">Bạn có chắc chắn?</p>
+        </div>
+        <div class="px-6 py-4 bg-gray-50 flex items-center justify-center gap-3 border-t border-gray-100">
+            <button onclick="closeConfirmModal()" class="w-1/2 py-2.5 rounded-xl text-sm font-bold text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 active:scale-95 transition-all">
+                Hủy bỏ
+            </button>
+            <button id="confirm-modal-btn" class="w-1/2 py-2.5 rounded-xl text-sm font-bold text-white transition-all active:scale-95 shadow-sm">
+                Đồng ý
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let formToSubmit = null;
+
+    function openConfirmModal(formElement, title, desc, btnClass) {
+        formToSubmit = formElement;
+        document.getElementById('confirm-modal-title').textContent = title;
+        document.getElementById('confirm-modal-desc').innerHTML = desc;
+        
+        const confirmBtn = document.getElementById('confirm-modal-btn');
+        confirmBtn.className = `w-1/2 py-2.5 rounded-xl text-sm font-bold text-white transition-all active:scale-95 shadow-sm ${btnClass}`;
+        
+        // Thay đổi icon dựa trên loại cảnh báo (đỏ nếu là btnClass có chứa 'red')
+        const iconDiv = document.getElementById('confirm-modal-icon');
+        if (btnClass.includes('red')) {
+            iconDiv.className = 'w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mb-5 mx-auto';
+            iconDiv.innerHTML = '<svg class="w-7 h-7 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+        } else {
+            iconDiv.className = 'w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center mb-5 mx-auto';
+            iconDiv.innerHTML = '<svg class="w-7 h-7 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>';
+        }
+
+        const modal = document.getElementById('confirm-modal');
+        const modalContent = document.getElementById('confirm-modal-content');
+        
+        modal.classList.remove('hidden');
+        void modal.offsetWidth; // force reflow
+        modal.classList.remove('opacity-0');
+        modalContent.classList.remove('scale-95');
+    }
+
+    function closeConfirmModal() {
+        const modal = document.getElementById('confirm-modal');
+        const modalContent = document.getElementById('confirm-modal-content');
+        
+        modal.classList.add('opacity-0');
+        modalContent.classList.add('scale-95');
+        
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            formToSubmit = null;
+        }, 300);
+    }
+
+    document.getElementById('confirm-modal-btn').addEventListener('click', () => {
+        if (formToSubmit) {
+            formToSubmit.submit();
+        }
+    });
+</script>
+
+{% endblock %}

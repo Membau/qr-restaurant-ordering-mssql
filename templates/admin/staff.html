@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}Nhân viên — {{ request.tenant.name|default:"Admin" }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex">
+    {% include 'admin/partials/sidebar.html' with active='staff' %}
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white border-b border-gray-200 px-4 md:px-8 py-3 md:py-4 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Nhân viên</h1>
+                <p class="text-sm text-gray-500 mt-0.5">{{ employees|length }} nhân viên · Quản lý giám sát (R1), phân công bàn (R2), ngôn ngữ &amp; trạng thái</p>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8 space-y-5">
+            {% if staff_error %}
+            <div class="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm font-medium text-red-700">
+                {{ staff_error }}
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Employee List -->
+                <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="p-6 border-b border-gray-100 flex justify-between items-center">
+                        <h2 class="text-lg font-bold text-gray-800">Danh sách Nhân viên</h2>
+                    </div>
+                    <div class="divide-y divide-gray-100">
+                        {% for emp in employees %}
+                        <div class="p-5 space-y-3">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <p class="font-bold text-gray-900">
+                                            {% if emp.user.last_name or emp.user.first_name %}{{ emp.user.last_name }} {{ emp.user.first_name }} · {% endif %}{{ emp.user.phone_number }}
+                                        </p>
+                                        <span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-lg text-xs font-semibold">{{ emp.user.get_role_display }}</span>
+                                        {% if emp.is_active %}
+                                        <span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-lg text-xs font-semibold">Active</span>
+                                        {% else %}
+                                        <span class="bg-gray-200 text-gray-700 px-2 py-0.5 rounded-lg text-xs font-semibold">Inactive</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">
+                                        Chi nhánh: <span class="font-semibold text-gray-700">{{ emp.branch.name|default:"Tất cả chi nhánh" }}</span>
+                                        {% if emp.supervisor %} · Giám sát: <span class="font-semibold text-gray-700">{{ emp.supervisor.user.phone_number }}</span>{% endif %}
+                                        {% if emp.languages %} · Ngôn ngữ: <span class="font-semibold text-gray-700">{{ emp.languages }}</span>{% endif %}
+                                        {% if emp.user.email %} · {{ emp.user.email }}{% endif %}
+                                    </p>
+                                </div>
+                                <form method="POST" action="{% url 'staff_management' %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="toggle_status">
+                                    <input type="hidden" name="employee_id" value="{{ emp.id }}">
+                                    <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer
+                                        {% if emp.is_active %}bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100{% else %}bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100{% endif %}">
+                                        {% if emp.is_active %}Tạm nghỉ{% else %}Kích hoạt{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Assign Tables (R2) -->
+                            {% if tables %}
+                            <form method="POST" action="{% url 'staff_management' %}" class="pt-2 border-t border-gray-100 flex flex-wrap items-center gap-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="assign_tables">
+                                <input type="hidden" name="employee_id" value="{{ emp.id }}">
+                                <span class="text-xs font-semibold text-gray-500">Phục vụ bàn:</span>
+                                {% for t in tables %}
+                                    {% if not emp.branch_id or t.branch_id == emp.branch_id %}
+                                    <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 bg-gray-50 text-xs cursor-pointer">
+                                        <input type="checkbox" name="table_ids" value="{{ t.id }}" {% if t in emp.assigned_tables.all %}checked{% endif %}
+                                               class="rounded border-gray-300 text-emerald-600">
+                                        <span>{{ t.name }}</span>
+                                    </label>
+                                    {% endif %}
+                                {% endfor %}
+                                <button type="submit" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">
+                                    Lưu phân bàn
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <p class="p-8 text-center text-gray-500 text-sm">Chưa có nhân viên nào.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Create Employee Form -->
+                <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden h-fit">
+                    <div class="p-6 border-b border-gray-100">
+                        <h2 class="text-lg font-bold text-gray-800">Thêm Nhân viên Mới</h2>
+                    </div>
+                    <div class="p-6">
+                        <form method="POST" action="{% url 'staff_management' %}" class="space-y-3.5">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_staff">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Họ &amp; tên đệm</label>
+                                    <input type="text" name="last_name" placeholder="Nguyễn Văn" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Tên</label>
+                                    <input type="text" name="first_name" placeholder="An" class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Số điện thoại đăng nhập <span class="text-red-500">*</span></label>
+                                <input type="text" name="phone_number" required class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Email</label>
+                                <input type="email" name="email" placeholder="nv@membau.vn" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Mật khẩu khởi tạo <span class="text-red-500">*</span></label>
+                                <input type="password" name="password" required class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Vai trò</label>
+                                <select name="role" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white">
+                                    {% for r_code, r_name in roles %}
+                                    <option value="{{ r_code }}">{{ r_name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Chi nhánh</label>
+                                <select name="branch_id" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white">
+                                    <option value="">-- Tất cả chi nhánh --</option>
+                                    {% for b in branches %}
+                                    <option value="{{ b.id }}">{{ b.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Người giám sát (Manager cùng chi nhánh — R1)</label>
+                                <select name="supervisor_id" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm bg-white">
+                                    <option value="">-- Không có --</option>
+                                    {% for mgr in managers %}
+                                    <option value="{{ mgr.id }}">{{ mgr.user.phone_number }} ({{ mgr.branch.name|default:"All" }})</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Ngôn ngữ</label>
+                                <input type="text" name="languages" value="Tiếng Việt" placeholder="VD: Tiếng Việt, Tiếng Anh" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm">
+                            </div>
+                            <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl hover:bg-emerald-700 transition-colors shadow-sm cursor-pointer">
+                                Tạo Tài Khoản
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}

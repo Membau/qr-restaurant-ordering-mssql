@@ -1,0 +1,50 @@
+{% comment %}
+Partial: Platform admin sidebar (SUPER_ADMIN).
+Usage: {% include 'platform/partials/sidebar.html' with active='tenants' %}
+{% endcomment %}
+<div class="hidden md:flex w-64 bg-slate-900 text-white min-h-screen flex-col shadow-xl flex-shrink-0">
+    <div class="px-6 py-5 border-b border-slate-800">
+        <p class="text-xs text-slate-400 uppercase tracking-widest mb-1">Platform</p>
+        <p class="text-lg font-bold truncate">MemBau Admin</p>
+    </div>
+
+    <nav class="flex-1 px-3 py-5 space-y-1">
+        <a href="{% url 'platform_dashboard' %}"
+           class="flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-colors text-sm
+                  {% if active == 'tenants' %}bg-indigo-600 text-white shadow-lg{% else %}text-slate-300 hover:bg-slate-800 hover:text-white{% endif %}">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+            </svg>
+            Quản lý cửa hàng
+        </a>
+    </nav>
+
+    <div class="px-3 py-4 border-t border-slate-800">
+        <div class="px-4 py-2 mb-2">
+            <p class="text-xs text-slate-500">Đăng nhập với</p>
+            <p class="text-sm font-medium text-slate-300 truncate">{{ request.user.phone_number }}</p>
+            <p class="text-xs text-indigo-400 mt-0.5">Super Admin</p>
+        </div>
+        <a href="{% url 'logout' %}"
+           class="flex items-center gap-3 px-4 py-3 text-red-400 hover:bg-slate-800 rounded-xl font-medium transition-colors text-sm">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+            </svg>
+            Đăng xuất
+        </a>
+    </div>
+</div>
+
+<!-- Mobile Bottom Navigation -->
+<div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] flex justify-around items-center px-2 py-2 z-[999]">
+    <a href="{% url 'platform_dashboard' %}" class="flex flex-col items-center gap-1 p-2 text-indigo-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        <span class="text-[10px] font-medium">Cửa hàng</span>
+    </a>
+    <a href="{% url 'logout' %}" class="flex flex-col items-center gap-1 p-2 text-red-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        <span class="text-[10px] font-medium">Đăng xuất</span>
+    </a>
+</div>

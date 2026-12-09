@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khách hàng — {{ request.tenant.name|default:"Admin" }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    </style>
+</head>
+<body class="text-gray-800 flex min-h-screen">
+    {% include 'admin/partials/sidebar.html' with active='customers' %}
+
+    <main class="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full pb-24">
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900">Theo dõi & Quản lý Khách hàng</h1>
+            <p class="text-sm text-gray-500 mt-1">Theo dõi hạng thành viên, điểm tích lũy và lịch sử đơn đã thanh toán tại {{ request.tenant.name }}.</p>
+        </div>
+
+        {% if error_message %}
+        <div class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 font-medium">
+            {{ error_message }}
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 space-y-4">
+                <form method="get" class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm flex flex-wrap gap-3 items-end">
+                    <div class="flex-1 min-w-[180px]">
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Tìm SĐT hoặc tên</label>
+                        <input type="text" name="q" value="{{ keyword }}" placeholder="Nhập SĐT hoặc tên..." class="w-full px-3.5 py-2 rounded-xl border border-gray-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Hạng thành viên</label>
+                        <select name="tier" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm bg-white">
+                            <option value="">-- Tất cả hạng --</option>
+                            {% for code, label in tier_choices %}
+                            <option value="{{ code }}" {% if tier_filter == code %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800">Lọc</button>
+                    {% if keyword or tier_filter %}
+                    <a href="{% url 'customer_management' %}" class="px-3.5 py-2 rounded-xl border border-gray-200 text-sm font-medium text-gray-600">Đặt lại</a>
+                    {% endif %}
+                </form>
+
+                <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                    <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+                        <h2 class="font-bold text-gray-800">Danh sách Khách hàng</h2>
+                        <span class="text-xs text-gray-400">{{ customer_rows|length }} thành viên</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead>
+                                <tr class="bg-gray-50 text-gray-500 text-xs uppercase tracking-wider">
+                                    <th class="px-5 py-3 font-medium">Khách hàng</th>
+                                    <th class="px-5 py-3 font-medium">Hạng</th>
+                                    <th class="px-5 py-3 text-right font-medium">Điểm</th>
+                                    <th class="px-5 py-3 text-right font-medium">Đơn / Chi tiêu</th>
+                                    <th class="px-5 py-3 text-right font-medium">Điều chỉnh điểm</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-50">
+                                {% for row in customer_rows %}
+                                <tr class="hover:bg-gray-50">
+                                    <td class="px-5 py-4">
+                                        <p class="font-semibold text-gray-900">
+                                            {% if row.membership.user.first_name or row.membership.user.last_name %}
+                                                {{ row.membership.user.last_name }} {{ row.membership.user.first_name }}
+                                            {% else %}
+                                                Khách thành viên
+                                            {% endif %}
+                                        </p>
+                                        <p class="text-xs text-gray-500 font-mono">{{ row.membership.user.phone_number }}</p>
+                                    </td>
+                                    <td class="px-5 py-4">
+                                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">{{ row.membership.get_tier_display }}</span>
+                                    </td>
+                                    <td class="px-5 py-4 text-right font-bold text-emerald-700">{{ row.membership.points }}</td>
+                                    <td class="px-5 py-4 text-right">
+                                        <p class="font-semibold text-gray-800">{{ row.paid_count }} đơn</p>
+                                        <p class="text-xs text-gray-500">{{ row.total_spent|currency }}đ</p>
+                                    </td>
+                                    <td class="px-5 py-4 text-right">
+                                        <form method="post" class="inline-flex items-center gap-1.5">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="adjust_points">
+                                            <input type="hidden" name="membership_id" value="{{ row.membership.id }}">
+                                            <input type="number" name="delta_points" placeholder="+/- điểm" required class="w-24 px-2.5 py-1.5 rounded-lg border border-gray-200 text-xs text-right">
+                                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-semibold hover:bg-gray-800">Lưu</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="5" class="px-5 py-8 text-center text-gray-400">Chưa có khách hàng thành viên nào.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 h-fit">
+                <h2 class="text-base font-bold text-gray-900 mb-4">Thêm khách hàng mới</h2>
+                <form method="post" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="create_customer">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Số điện thoại *</label>
+                        <input type="text" name="phone_number" required placeholder="VD: 0912345699" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Họ</label>
+                        <input type="text" name="last_name" placeholder="Nguyễn" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Tên</label>
+                        <input type="text" name="first_name" placeholder="An" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700">Lưu khách hàng</button>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

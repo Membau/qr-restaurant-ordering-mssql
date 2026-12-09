@@ -1,0 +1,214 @@
+{% extends 'base.html' %}
+{% load currency %}
+
+{% block title %}Khuyến mãi — {{ request.tenant.name|default:"Admin" }}{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 flex">
+    {% include 'admin/partials/sidebar.html' with active='promotions' %}
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="bg-white border-b border-gray-200 px-4 md:px-8 py-4 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Chương trình Khuyến mãi</h1>
+                <p class="text-sm text-gray-500 mt-0.5">Quản lý mã giảm giá, phạm vi chi nhánh và ưu đãi theo hạng thành viên</p>
+            </div>
+        </header>
+
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 pb-24 md:pb-8 space-y-6 max-w-6xl w-full mx-auto">
+            {% if error_message %}
+            <div class="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm font-medium text-red-700">
+                {{ error_message }}
+            </div>
+            {% endif %}
+
+            <!-- Create Promotion Form -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/60">
+                    <h2 class="text-base font-bold text-gray-800">Tạo Chương trình Khuyến mãi mới</h2>
+                </div>
+                <form method="POST" action="{% url 'promotion_management' %}" class="p-6 space-y-5">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="add_promotion">
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Mã khuyến mãi <span class="text-red-500">*</span></label>
+                            <input type="text" name="code" required placeholder="VD: SUMMER15, VIP20"
+                                   class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm uppercase font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Tên chương trình <span class="text-red-500">*</span></label>
+                            <input type="text" name="name" required placeholder="VD: Ưu đãi thành viên tháng 12"
+                                   class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Ngày bắt đầu <span class="text-red-500">*</span></label>
+                            <input type="date" name="start_date" required value="{{ today|date:'Y-m-d' }}"
+                                   class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Ngày kết thúc <span class="text-red-500">*</span></label>
+                            <input type="date" name="end_date" required value="{{ today|date:'Y-m-d' }}"
+                                   class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Điều kiện áp dụng</label>
+                            <input type="text" name="condition" placeholder="VD: Áp dụng cho mọi đơn ăn tại quán"
+                                   class="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <!-- Branches (Áp dụng tại) -->
+                    {% if branches %}
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Áp dụng tại chi nhánh (để trống = toàn bộ chi nhánh)</label>
+                        <div class="flex flex-wrap gap-2.5">
+                            {% for b in branches %}
+                            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-emerald-50 cursor-pointer text-xs font-semibold text-gray-700">
+                                <input type="checkbox" name="branch_ids" value="{{ b.id }}" class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500">
+                                <span>{{ b.name }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Rank Benefits (PROMOTION_RANK) -->
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Mức ưu đãi theo hạng thành viên <span class="text-red-500">*</span></label>
+                        <div class="overflow-x-auto border border-gray-200 rounded-2xl">
+                            <table class="w-full text-xs sm:text-sm text-left">
+                                <thead class="bg-gray-50 border-b border-gray-200 text-xs uppercase text-gray-500">
+                                    <tr>
+                                        <th class="px-4 py-2.5 font-semibold">Áp dụng</th>
+                                        <th class="px-4 py-2.5 font-semibold">Hạng thành viên</th>
+                                        <th class="px-4 py-2.5 font-semibold">% Giảm (0–100)</th>
+                                        <th class="px-4 py-2.5 font-semibold">Giảm tối đa (₫, 0 = không trần)</th>
+                                        <th class="px-4 py-2.5 font-semibold">Điểm thưởng thêm</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-100">
+                                    {% for tier_val, tier_label in tiers %}
+                                    <tr class="hover:bg-gray-50/50">
+                                        <td class="px-4 py-2.5">
+                                            <input type="checkbox" name="tier_enabled_{{ tier_val }}" {% if tier_val == 'NONE' %}checked{% endif %}
+                                                   class="rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
+                                        </td>
+                                        <td class="px-4 py-2.5 font-semibold text-gray-800">{{ tier_label }}</td>
+                                        <td class="px-4 py-2.5">
+                                            <input type="number" name="tier_discount_{{ tier_val }}" value="{% if tier_val == 'NONE' %}10{% else %}0{% endif %}" min="0" max="100" step="0.5"
+                                                   class="w-24 px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        </td>
+                                        <td class="px-4 py-2.5">
+                                            <input type="number" name="tier_max_{{ tier_val }}" value="0" min="0" step="1000"
+                                                   class="w-32 px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        </td>
+                                        <td class="px-4 py-2.5">
+                                            <input type="number" name="tier_bonus_{{ tier_val }}" value="0" min="0" step="10"
+                                                   class="w-24 px-2.5 py-1.5 border border-gray-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit"
+                                class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition active:scale-95 cursor-pointer">
+                            + Tạo chương trình khuyến mãi
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Promotions List -->
+            <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-gray-100 bg-gray-50/60 flex items-center justify-between">
+                    <h2 class="text-base font-bold text-gray-800">Danh sách Chương trình Khuyến mãi</h2>
+                    <span class="text-xs text-gray-500">{{ promotions|length }} chương trình</span>
+                </div>
+
+                {% if promotions %}
+                <div class="divide-y divide-gray-100">
+                    {% for promo in promotions %}
+                    <div class="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-gray-50/40">
+                        <div class="space-y-2 min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    {{ promo.code }}
+                                </span>
+                                <h3 class="font-bold text-gray-900 text-base">{{ promo.name }}</h3>
+                                {% if not promo.is_active %}
+                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600">Tạm ngưng</span>
+                                {% elif today < promo.start_date %}
+                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">Sắp diễn ra</span>
+                                {% elif today > promo.end_date %}
+                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">Đã hết hạn</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Đang chạy</span>
+                                {% endif %}
+                            </div>
+                            <p class="text-xs text-gray-500">
+                                Thời gian: <span class="font-semibold text-gray-700">{{ promo.start_date|date:"d/m/Y" }} — {{ promo.end_date|date:"d/m/Y" }}</span>
+                                {% if promo.condition %} · {{ promo.condition }}{% endif %}
+                            </p>
+                            <div class="flex flex-wrap gap-1.5 text-xs">
+                                <span class="text-gray-400 font-medium">Chi nhánh:</span>
+                                {% for b in promo.branches.all %}
+                                <span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-700 font-medium">{{ b.name }}</span>
+                                {% empty %}
+                                <span class="px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 font-medium">Toàn bộ chi nhánh</span>
+                                {% endfor %}
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 text-xs">
+                                {% for rb in promo.rank_benefits.all %}
+                                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/80 font-semibold">
+                                    {{ rb.get_tier_display }}:
+                                    {% if rb.discount_percent > 0 %}Giảm {{ rb.discount_percent|floatformat:"-2" }}%{% endif %}
+                                    {% if rb.max_discount > 0 %} (tối đa {{ rb.max_discount|currency }}₫){% endif %}
+                                    {% if rb.bonus_points > 0 %} +{{ rb.bonus_points }} điểm{% endif %}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <form method="POST" action="{% url 'promotion_management' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_promotion">
+                                <input type="hidden" name="promotion_id" value="{{ promo.id }}">
+                                <button type="submit"
+                                        class="px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer
+                                        {% if promo.is_active %}bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100{% else %}bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100{% endif %}">
+                                    {% if promo.is_active %}Tạm ngưng{% else %}Kích hoạt{% endif %}
+                                </button>
+                            </form>
+                            <form method="POST" action="{% url 'promotion_management' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_promotion">
+                                <input type="hidden" name="promotion_id" value="{{ promo.id }}">
+                                <button type="submit"
+                                        class="px-3.5 py-2 rounded-xl text-xs font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition cursor-pointer">
+                                    Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-10 text-center text-gray-400">
+                    <p class="text-sm font-medium text-gray-500">Chưa có chương trình khuyến mãi nào</p>
+                </div>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+</div>
+{% endblock %}

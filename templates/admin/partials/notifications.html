@@ -1,0 +1,28 @@
+{% if calls %}
+    <div class="mb-2 text-xs font-semibold text-amber-500 uppercase tracking-wider flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-ping"></span>
+        Khách đang gọi ({{ calls|length }})
+    </div>
+    <div class="space-y-2 max-h-48 overflow-y-auto hide-scrollbar">
+        {% for call in calls %}
+        <div class="bg-gray-800 rounded-xl p-3 border border-amber-500/30 flex items-center justify-between">
+            <div>
+                <p class="text-sm font-bold text-white">Bàn {{ call.table.name }}</p>
+                {% if call.note %}
+                <p class="text-xs font-medium text-amber-400 mt-0.5">{{ call.note }}</p>
+                {% endif %}
+                <p class="text-xs text-gray-400 mt-0.5">{{ call.created_at|timesince }} trước</p>
+            </div>
+            <button hx-post="{% url 'resolve_call' call.id %}"
+                    hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                    hx-target="closest div.bg-gray-800"
+                    hx-swap="outerHTML"
+                    class="bg-gray-700 hover:bg-emerald-600 text-white w-8 h-8 rounded-full flex items-center justify-center transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                </svg>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+{% endif %}
