@@ -14,7 +14,6 @@ var/
 sdist/
 develop-eggs/
 .installed.cfg
-lib/
 lib64/
 *.pyc
 
@@ -28,7 +27,6 @@ ENV/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
-media/
 staticfiles/
 
 # SEC-012: Never commit secrets or local env config
