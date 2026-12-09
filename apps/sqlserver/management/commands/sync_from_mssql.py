@@ -175,8 +175,7 @@ class Command(BaseCommand):
             }
             mssql_emps = query_all(
                 """
-                SELECT e.user_id, u.phone, u.first_name, u.last_name, u.email, e.role, e.status, e.branch_id,
-                       ISNULL((SELECT STRING_AGG(el.language, N', ') FROM dbo.EMPLOYEE_LANGUAGE el WHERE el.user_id = e.user_id), N'Tiếng Việt') AS languages
+                SELECT e.user_id, u.phone, u.first_name, u.last_name, u.email, u.password, e.role, e.status, e.branch_id
                 FROM dbo.EMPLOYEE e
                 JOIN dbo.USERS u ON u.user_id = e.user_id
                 ORDER BY e.user_id
@@ -196,7 +195,7 @@ class Command(BaseCommand):
                 else:
                     user_obj = User.objects.create_user(
                         phone_number=phone,
-                        password='membau123',
+                        password=e.get('password') or 'membau123',
                         role=role_map.get(e['role'], User.Role.STAFF),
                         first_name=e['first_name'] or '',
                         last_name=e['last_name'] or '',
@@ -208,7 +207,7 @@ class Command(BaseCommand):
                     user=user_obj,
                     defaults={
                         'branch': br,
-                        'languages': e.get('languages') or 'Tiếng Việt',
+                        'languages': 'Tiếng Việt',
                         'is_active': e['status'] == 'Active',
                     },
                 )

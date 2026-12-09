@@ -427,7 +427,7 @@ def sql_staff(request):
                     role=request.POST.get('role', 'Staff'),
                     branch_id=int(request.POST.get('branch_id')),
                     supervisor_id=_parse_optional_int(request.POST.get('supervisor_id')),
-                    languages=request.POST.get('languages', ''),
+                    password=request.POST.get('password'),
                 )
                 success_message = 'Đã thêm nhân viên vào SQL Server (Trigger R1 hợp lệ).'
             elif action == 'update_supervisor':
@@ -524,9 +524,17 @@ def sql_customers(request):
                 phone = (request.POST.get('phone') or '').strip()
                 first_name = (request.POST.get('first_name') or '').strip()
                 last_name = (request.POST.get('last_name') or '').strip()
+                email = (request.POST.get('email') or '').strip() or None
+                password = (request.POST.get('password') or '').strip() or None
                 if not phone:
                     raise SQLBusinessError('Vui lòng nhập số điện thoại khách hàng.')
-                services.get_or_register_customer(phone, first_name=first_name or 'Khách', last_name=last_name or 'Mới')
+                services.get_or_register_customer(
+                    phone,
+                    first_name=first_name or 'Khách',
+                    last_name=last_name or 'Mới',
+                    email=email,
+                    password=password,
+                )
                 success_message = f'Đã lưu hồ sơ khách hàng SĐT {phone}.'
             elif action == 'adjust_points':
                 uid = _parse_optional_int(request.POST.get('user_id'))

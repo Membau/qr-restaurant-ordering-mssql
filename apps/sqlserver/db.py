@@ -9,13 +9,31 @@ import pyodbc
 
 _ANSI_GREEN = '\033[92m'
 _ANSI_RESET = '\033[0m'
-_TRIGGER_TABLES = (
-    'EMPLOYEE',
-    'EMPLOYEE_TABLE',
-    'EMPLOYEE_SHIFT',
-    'DINING_SESSION',
-    'ORDERS',
-    'ORDER_DETAIL',
+
+
+def _enable_windows_ansi() -> None:
+    if sys.platform != 'win32':
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)  # STD_OUTPUT_HANDLE
+        mode = ctypes.c_uint32()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            kernel32.SetConsoleMode(handle, mode.value | 0x0004)  # ENABLE_VIRTUAL_TERMINAL_PROCESSING
+    except Exception:
+        pass
+
+
+_enable_windows_ansi()
+
+_TRIGGER_TABLE_LABELS = (
+    ('EMPLOYEE_TABLE', 'R2: trg_EmployeeTable_CheckBranch'),
+    ('EMPLOYEE_SHIFT', 'R6: trg_EmployeeShift_CheckBranch'),
+    ('EMPLOYEE', 'R1: trg_Employee_CheckSupervisor'),
+    ('DINING_SESSION', 'R3: UX_DINING_SESSION_active_table'),
+    ('ORDER_DETAIL', 'R5/2.2.2: trg_OrderDetail_*'),
+    ('ORDERS', 'R4/2.2.1/2.2.2: trg_Orders_*'),
 )
 
 
@@ -25,11 +43,10 @@ def _classify_sql(sql: str) -> str:
         return 'SQL PROC'
     if 'DBO.FN_' in upper:
         return 'SQL FUNC'
-    if any(
-        f'INTO DBO.{t}' in upper or f'UPDATE DBO.{t}' in upper or f'FROM DBO.{t}' in upper
-        for t in _TRIGGER_TABLES
-    ) and any(upper.startswith(op) for op in ('INSERT', 'UPDATE', 'DELETE')):
-        return 'SQL DML + TRIGGER'
+    if any(upper.startswith(op) or f' {op} ' in upper for op in ('INSERT', 'UPDATE', 'DELETE')):
+        for tbl, label in _TRIGGER_TABLE_LABELS:
+            if re.search(rf'(?:INTO|UPDATE|FROM)\s+(?:DBO\.)?{tbl}\b', upper):
+                return f'SQL DML + TRIGGER ({label})'
     return 'SQL'
 
 
@@ -130,7 +147,9 @@ def get_conn(autocommit: bool = False):
                 conn.rollback()
             except Exception:
                 pass
-        raise SQLBusinessError(extract_sql_error(exc), raw_error=exc) from exc
+        clean_msg = extract_sql_error(exc)
+        print(f'{_ANSI_GREEN}[SQL TRIGGER/PROC MSG] {clean_msg}{_ANSI_RESET}', file=sys.stdout, flush=True)
+        raise SQLBusinessError(clean_msg, raw_error=exc) from exc
     except Exception:
         if not autocommit:
             try:

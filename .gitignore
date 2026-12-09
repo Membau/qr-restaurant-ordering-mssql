@@ -73,3 +73,5 @@ htmlcov/
 !.env.example
 !.env.examples
 docs/
+
+update/

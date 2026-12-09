@@ -30,7 +30,7 @@ def list_cities() -> list[str]:
 def list_categories(only_available: bool = False) -> list[dict[str, Any]]:
     where = "WHERE is_available = 1" if only_available else ""
     return query_all(
-        f"SELECT category_id, name, is_available, parent_id FROM dbo.CATEGORY {where} ORDER BY category_id ASC"
+        f"SELECT category_id, name, is_available FROM dbo.CATEGORY {where} ORDER BY category_id ASC"
     )
 
 
@@ -444,22 +444,37 @@ def adjust_customer_points(user_id: int, delta_points: int) -> None:
         )
 
 
-def get_or_register_customer(phone: str, first_name: str = 'Khách', last_name: str = 'Mới') -> dict[str, Any]:
-    existing = get_customer_by_phone(phone)
+def get_or_register_customer(
+    phone: str,
+    first_name: str = 'Khách',
+    last_name: str = 'Mới',
+    email: str | None = None,
+    password: str | None = None,
+) -> dict[str, Any]:
+    clean_phone = phone.strip()
+    existing = get_customer_by_phone(clean_phone)
     if existing:
         return existing
+    clean_email = (email or '').strip() or f'{clean_phone}@membau.vn'
+    clean_password = (password or '').strip() or 'Membau@123'
     with get_conn(autocommit=False) as conn:
         cur = conn.cursor()
-        cur.execute("SELECT user_id FROM dbo.USERS WHERE phone = ?", [phone.strip()])
+        cur.execute("SELECT user_id FROM dbo.USERS WHERE phone = ?", [clean_phone])
         row = cur.fetchone()
         if row:
             user_id = int(row[0])
         else:
             cur.execute(
-                "INSERT INTO dbo.USERS (first_name, last_name, phone) VALUES (?, ?, ?)",
-                [first_name.strip() or 'Khách', last_name.strip() or 'Mới', phone.strip()],
+                "INSERT INTO dbo.USERS (first_name, last_name, phone, email, password) "
+                "OUTPUT INSERTED.user_id VALUES (?, ?, ?, ?, ?)",
+                [
+                    first_name.strip() or 'Khách',
+                    last_name.strip() or 'Mới',
+                    clean_phone,
+                    clean_email,
+                    clean_password,
+                ],
             )
-            cur.execute("SELECT CAST(SCOPE_IDENTITY() AS INT)")
             user_id = int(cur.fetchone()[0])
         cur.execute("SELECT TOP 1 rank_id FROM dbo.[RANK] ORDER BY min_points ASC")
         rank_id = int(cur.fetchone()[0])
@@ -467,7 +482,7 @@ def get_or_register_customer(phone: str, first_name: str = 'Khách', last_name: 
             "INSERT INTO dbo.CUSTOMER (user_id, loyalty_points, rank_id) VALUES (?, 0, ?)",
             [user_id, rank_id],
         )
-    return get_customer_by_phone(phone)  # type: ignore[return-value]
+    return get_customer_by_phone(clean_phone)  # type: ignore[return-value]
 
 
 def get_qr_menu_for_branch(branch_id: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -557,13 +572,12 @@ def create_order_with_items(
     with get_conn(autocommit=False) as conn:
         cur = conn.cursor()
         cur.execute(
-            """
-            INSERT INTO dbo.ORDERS (status, session_id, promotion_id, total_amount)
-            VALUES ('Pending', ?, ?, 0)
-            """,
+            "SET NOCOUNT ON; "
+            "INSERT INTO dbo.ORDERS (status, session_id, promotion_id, total_amount) "
+            "VALUES ('Pending', ?, ?, 0); "
+            "SELECT CAST(SCOPE_IDENTITY() AS INT);",
             [session_id, promotion_id],
         )
-        cur.execute("SELECT CAST(SCOPE_IDENTITY() AS INT)")
         order_id = int(cur.fetchone()[0])
 
         for idx, item in enumerate(items, start=1):
@@ -683,12 +697,7 @@ def list_employees() -> list[dict[str, Any]]:
             e.user_id, u.first_name, u.last_name, u.phone, u.email,
             e.role, e.status, e.branch_id, b.name AS branch_name,
             e.supervisor_id,
-            sup.last_name + N' ' + sup.first_name AS supervisor_name,
-            ISNULL((
-                SELECT STRING_AGG(el.language, N', ')
-                FROM dbo.EMPLOYEE_LANGUAGE el
-                WHERE el.user_id = e.user_id
-            ), N'') AS languages
+            sup.last_name + N' ' + sup.first_name AS supervisor_name
         FROM dbo.EMPLOYEE e
         JOIN dbo.USERS u ON u.user_id = e.user_id
         JOIN dbo.BRANCH b ON b.branch_id = e.branch_id
@@ -718,15 +727,18 @@ def create_employee(
     role: str,
     branch_id: int,
     supervisor_id: int | None = None,
-    languages: str = '',
+    password: str | None = None,
 ) -> int:
+    clean_phone = phone.strip()
+    clean_email = (email or '').strip() or f'{clean_phone}@membau.vn'
+    clean_password = (password or '').strip() or 'Membau@123'
     with get_conn(autocommit=False) as conn:
         cur = conn.cursor()
         cur.execute(
-            "INSERT INTO dbo.USERS (first_name, last_name, phone, email) VALUES (?, ?, ?, ?)",
-            [first_name.strip(), last_name.strip(), phone.strip(), email.strip() if email and email.strip() else None],
+            "INSERT INTO dbo.USERS (first_name, last_name, phone, email, password) "
+            "OUTPUT INSERTED.user_id VALUES (?, ?, ?, ?, ?)",
+            [first_name.strip(), last_name.strip(), clean_phone, clean_email, clean_password],
         )
-        cur.execute("SELECT CAST(SCOPE_IDENTITY() AS INT)")
         user_id = int(cur.fetchone()[0])
 
         # Triggers trg_Employee_CheckSupervisor (R1) if supervisor_id is invalid
@@ -734,8 +746,6 @@ def create_employee(
             "INSERT INTO dbo.EMPLOYEE (user_id, role, status, branch_id, supervisor_id) VALUES (?, ?, 'Active', ?, ?)",
             [user_id, role, branch_id, supervisor_id],
         )
-        for lang in [l.strip() for l in languages.split(',') if l.strip()]:
-            cur.execute("INSERT INTO dbo.EMPLOYEE_LANGUAGE (user_id, language) VALUES (?, ?)", [user_id, lang])
     return user_id
 
 

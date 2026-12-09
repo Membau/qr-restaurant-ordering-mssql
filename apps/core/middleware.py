@@ -7,6 +7,23 @@ _ANSI_GREEN = '\033[92m'
 _ANSI_RESET = '\033[0m'
 
 
+def _enable_windows_ansi() -> None:
+    if sys.platform != 'win32':
+        return
+    try:
+        import ctypes
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.GetStdHandle(-11)
+        mode = ctypes.c_uint32()
+        if kernel32.GetConsoleMode(handle, ctypes.byref(mode)):
+            kernel32.SetConsoleMode(handle, mode.value | 0x0004)
+    except Exception:
+        pass
+
+
+_enable_windows_ansi()
+
+
 def _green_sql_wrapper(execute, sql, params, many, context):
     compact = ' '.join((sql or '').strip().split())
     upper = compact.upper()
