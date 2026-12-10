@@ -196,13 +196,14 @@ Kiểm thử tự động xác nhận toàn bộ 15 lệnh SQL (Procedures, Func
 │   └── tenants/           # Tenant model & TenantMiddleware
 ├── config/                # settings.py, urls.py, asgi.py, wsgi.py
 ├── docs/
-│   ├── SQL_LINE_BY_LINE_GUIDE.html        # Giải thích chi tiết từng dòng của 9 file SQL (1.662 dòng)
+│   ├── SQL_LINE_BY_LINE_GUIDE.html        # Giải thích chi tiết từng dòng của 9 file SQL (1.652 dòng) + tab Đặc tả BTL2
 │   ├── BTL2_CHANGES_AND_SQL_REFERENCE.html # Tổng hợp thay đổi & bản đồ đối tượng SQL
 │   ├── SQL_AND_TRIGGERS_NOTES.md          # Ghi chú schema & các trigger nghiệp vụ
 │   └── ...                                # Các tài liệu triển khai & thiết kế khác
 ├── scripts/               # init_btl2_db.py khởi tạo RestaurantChainDB
 ├── sql/                   # 01–05 scripts tạo 23 bảng, dữ liệu mẫu, triggers, SP, functions
-├── update/                # Nguồn script SQL cập nhật (BTL2_create_tables & insert_sample_data)
+│   └── tests/             # 5 kịch bản test SSMS (test_Bin, test_functions_Long, test_procedures_Tai, test_triggers_Long, test_triggers_procedures_Gia_Thuan)
+├── update/                # Nguồn script SQL cập nhật & kiểm thử từ nhóm BTL2
 ├── templates/             # Giao diện Django (admin/, customer/, platform/, sqlserver/)
 ├── static/                # Tài nguyên tĩnh
 ├── start_mssql.bat        # Kiểm tra & khởi động dịch vụ MS SQL Server

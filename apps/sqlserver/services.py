@@ -201,7 +201,7 @@ def search_products(
     clean_sort_by = sort_by if sort_by in allowed_sort else 'name'
     clean_sort_dir = 'DESC' if str(sort_dir).upper() == 'DESC' else 'ASC'
 
-    return exec_proc(
+    rows = exec_proc(
         "EXEC dbo.sp_Product_Search @keyword=?, @category_name=?, @branch_id=?, @min_price=?, @max_price=?, @sort_by=?, @sort_dir=?",
         [
             keyword.strip() if keyword and keyword.strip() else None,
@@ -213,6 +213,24 @@ def search_products(
             clean_sort_dir,
         ],
     )
+    if rows and 'categories' not in rows[0]:
+        pids = [r['product_id'] for r in rows]
+        placeholders = ','.join('?' for _ in pids)
+        cat_rows = query_all(
+            f"""
+            SELECT cp.product_id,
+                   STRING_AGG(c.name, N', ') WITHIN GROUP (ORDER BY c.name) AS categories
+            FROM dbo.CATEGORY_PRODUCT cp
+            INNER JOIN dbo.CATEGORY c ON c.category_id = cp.category_id
+            WHERE c.is_available = 1 AND cp.product_id IN ({placeholders})
+            GROUP BY cp.product_id
+            """,
+            pids,
+        )
+        cat_map = {c['product_id']: c['categories'] for c in cat_rows}
+        for r in rows:
+            r['categories'] = cat_map.get(r['product_id'], '')
+    return rows
 
 
 # ---------------------------------------------------------------------------
